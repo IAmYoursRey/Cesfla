@@ -890,31 +890,73 @@
         };
       }
 
-      async function fetchCloudDoc() {
-        const res = await fetch(API_BASE + "/" + docToken + "?_=" + Date.now(), {
-          method: "GET",
-          cache: "no-store"
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const json = await res.json();
-        return (json && typeof json.keys === "object" && json.keys) ? json.keys : {};
+      async function fetchWithTimeout(url, options, timeoutMs) {
+        const ctrl = new AbortController();
+        const id = setTimeout(() => ctrl.abort(), timeoutMs || 9000);
+        try {
+          return await fetch(url, Object.assign({}, options || {}, { signal: ctrl.signal }));
+        } finally {
+          clearTimeout(id);
+        }
+      }
+
+      async function fetchCloudDoc(preferFresh) {
+        const baseUrl = API_BASE + "/" + docToken;
+        // Bucket timestamp per 15s instead of per-ms to prevent Render/Cloudflare origin IP throttling
+        const bustUrl = baseUrl + "?_b=" + Math.floor(Date.now() / 15000);
+        const urls = preferFresh ? [bustUrl, baseUrl, bustUrl] : [baseUrl, bustUrl];
+        let lastErr = null;
+
+        for (let i = 0; i < urls.length; i++) {
+          try {
+            const res = await fetchWithTimeout(urls[i], { method: "GET" }, i === 0 ? 6500 : 10000);
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const json = await res.json();
+            return (json && typeof json.keys === "object" && json.keys) ? json.keys : {};
+          } catch (err) {
+            lastErr = err;
+            if (i < urls.length - 1) {
+              await new Promise((r) => setTimeout(r, 450 * (i + 1)));
+            }
+          }
+        }
+        throw lastErr || new Error("Timeout");
       }
 
       async function pushCloudDoc(nextKeysMap) {
-        const res = await fetch(API_BASE + "/" + docToken, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ v: 2, keys: nextKeysMap })
-        });
-        if (!res.ok) throw new Error("HTTP " + res.status);
-        const saved = await res.json();
-        keysMap = (saved && typeof saved.keys === "object" && saved.keys) ? saved.keys : nextKeysMap;
+        const url = API_BASE + "/" + docToken;
+        const payload = JSON.stringify({ v: 2, keys: nextKeysMap });
+        let lastErr = null;
+
+        for (let attempt = 0; attempt < 3; attempt++) {
+          try {
+            const res = await fetchWithTimeout(
+              url,
+              {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: payload
+              },
+              10000
+            );
+            if (!res.ok) throw new Error("HTTP " + res.status);
+            const saved = await res.json();
+            keysMap = (saved && typeof saved.keys === "object" && saved.keys) ? saved.keys : nextKeysMap;
+            return;
+          } catch (err) {
+            lastErr = err;
+            if (attempt < 2) {
+              await new Promise((r) => setTimeout(r, 550 * (attempt + 1)));
+            }
+          }
+        }
+        throw lastErr || new Error("Gagal simpan");
       }
 
-      async function reloadFromServer(showStatus) {
+      async function reloadFromServer(showStatus, forceFresh) {
         if (showStatus) setBadge("Memuat...", "busy");
         try {
-          keysMap = await fetchCloudDoc();
+          keysMap = await fetchCloudDoc(Boolean(forceFresh));
           renderTable();
           setBadge("Tersinkron", "ok");
         } catch (err) {
@@ -1005,7 +1047,7 @@
             btnReset.disabled = true;
             setBadge("Mereset...", "busy");
             try {
-              const latest = await fetchCloudDoc();
+              const latest = await fetchCloudDoc(true);
               if (latest[h]) {
                 latest[h].d = "";
                 latest[h].t = "";
@@ -1030,7 +1072,7 @@
             btnDel.disabled = true;
             setBadge("Menghapus...", "busy");
             try {
-              const latest = await fetchCloudDoc();
+              const latest = await fetchCloudDoc(true);
               delete latest[h];
               await pushCloudDoc(latest);
               renderTable();
@@ -1083,7 +1125,7 @@
         setBadge("Menyimpan...", "busy");
 
         try {
-          const latest = await fetchCloudDoc();
+          const latest = await fetchCloudDoc(true);
           if (latest[h]) {
             setBadge("Key sudah ada", "err", 2200);
             btnSave.disabled = false;
@@ -1110,7 +1152,7 @@
       };
 
       document.getElementById("btnRefresh").onclick = () => {
-        reloadFromServer(true);
+        reloadFromServer(true, true);
       };
 
       document.getElementById("btnLogout").onclick = () => {
