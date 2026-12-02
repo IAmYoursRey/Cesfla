@@ -10,86 +10,226 @@
       --surface: #FFFFFF;
       --alt: #EDF0F4;
       --border: #E2E6EC;
+      --border-strong: #CFD6E0;
       --ink: #111317;
       --muted: #5F6875;
       --blue: #1456F0;
+      --blue-hover: #0F46CC;
       --blue-soft: #EBF1FE;
       --green: #0E9F6E;
       --green-soft: #E7F7F1;
+      --amber: #B45309;
+      --amber-soft: #FEF3C7;
       --red: #D92D20;
       --red-soft: #FEECEB;
-      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
     }
 
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      overflow-y: scroll;
+    }
 
     body {
       margin: 0;
       background: var(--bg);
       color: var(--ink);
       font-family: var(--sans);
-      font-size: 13.5px;
+      font-size: 13px;
+      line-height: 1.4;
       -webkit-font-smoothing: antialiased;
     }
 
-    .wrap {
-      max-width: 680px;
-      margin: 24px auto;
-      padding: 0 14px;
-    }
-
-    .pin-wrap {
-      max-width: 320px;
-      margin: 18vh auto 0;
+    .pin-shell {
+      max-width: 340px;
+      margin: 16vh auto 0;
       padding: 0 16px;
     }
 
-    .bar {
+    .pin-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 22px 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      text-align: center;
+    }
+
+    .pin-err {
+      height: 18px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--red);
+    }
+
+    .app-shell {
+      max-width: 860px;
+      margin: 0 auto;
+      padding: 18px 14px 36px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .top-bar {
+      height: 54px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 0 14px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      margin-bottom: 12px;
+      gap: 10px;
     }
 
-    .title {
-      font-size: 16px;
-      font-weight: 700;
+    .brand {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 9px;
+      min-width: 0;
     }
 
     .logo {
-      width: 26px;
-      height: 26px;
-      border-radius: 7px;
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
       background: var(--ink);
-      color: #fff;
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 13px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 13px;
-      font-weight: 700;
+      flex-shrink: 0;
     }
 
-    .card {
+    .brand-title {
+      font-size: 15px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .count-pill {
+      height: 22px;
+      padding: 0 8px;
+      border-radius: 999px;
+      background: var(--alt);
+      color: var(--muted);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .sync-badge {
+      width: 126px;
+      height: 32px;
+      padding: 0 10px;
+      border-radius: 8px;
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--muted);
+    }
+
+    .sync-badge.ok {
+      background: var(--green-soft);
+      border-color: rgba(14, 159, 110, 0.25);
+      color: var(--green);
+    }
+
+    .sync-badge.busy {
+      background: var(--blue-soft);
+      border-color: rgba(20, 86, 240, 0.25);
+      color: var(--blue);
+    }
+
+    .sync-badge.err {
+      background: var(--red-soft);
+      border-color: rgba(217, 45, 32, 0.25);
+      color: var(--red);
+    }
+
+    .section-card {
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px;
-      margin-bottom: 12px;
+      border-radius: 12px;
+      overflow: hidden;
     }
 
-    .create-row {
+    .section-head {
+      height: 40px;
+      padding: 0 14px;
+      background: var(--bg);
+      border-bottom: 1px solid var(--border);
       display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
-      flex-wrap: wrap;
     }
 
-    input, select {
-      height: 38px;
-      padding: 0 10px;
+    .section-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      letter-spacing: 0.4px;
+      text-transform: uppercase;
+      color: var(--ink);
+    }
+
+    .section-sub {
+      font-size: 11.5px;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .create-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .row-key {
+      display: grid;
+      grid-template-columns: 1fr 104px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .row-time {
+      display: grid;
+      grid-template-columns: 196px 1fr 136px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    input,
+    select {
+      width: 100%;
+      height: 40px;
+      padding: 0 11px;
       border-radius: 8px;
       border: 1px solid var(--border);
       background: var(--bg);
@@ -99,22 +239,89 @@
       outline: none;
     }
 
-    input:focus, select:focus {
+    input:focus,
+    select:focus {
       border-color: var(--blue);
       background: var(--surface);
     }
 
-    .key-inp {
-      flex: 1;
-      min-width: 170px;
+    .inp-token {
       font-family: var(--mono);
       font-weight: 700;
       letter-spacing: 0.5px;
+      text-transform: uppercase;
+    }
+
+    .inp-token::placeholder {
+      font-family: var(--sans);
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      color: var(--muted);
+    }
+
+    .time-slot {
+      height: 40px;
+      display: flex;
+      align-items: center;
+    }
+
+    .unit-wrap {
+      width: 100%;
+      height: 40px;
+      display: grid;
+      grid-template-columns: 1fr auto;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .unit-wrap:focus-within {
+      border-color: var(--blue);
+      background: var(--surface);
+    }
+
+    .unit-wrap input {
+      border: none;
+      border-radius: 0;
+      background: transparent;
+      height: 38px;
+      font-weight: 600;
+    }
+
+    .unit-tag {
+      height: 38px;
+      padding: 0 12px;
+      background: var(--alt);
+      border-left: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+    }
+
+    .mode-note {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px;
+      border-radius: 8px;
+      border: 1px dashed var(--border-strong);
+      background: var(--bg);
+      color: var(--muted);
+      font-size: 12px;
+      font-weight: 600;
+      display: flex;
+      align-items: center;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .btn {
-      height: 38px;
-      padding: 0 13px;
+      height: 40px;
+      padding: 0 12px;
       border-radius: 8px;
       border: 1px solid transparent;
       font-family: inherit;
@@ -124,134 +331,300 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
+      gap: 5px;
       white-space: nowrap;
+      user-select: none;
     }
 
-    .btn:disabled { opacity: 0.5; cursor: not-allowed; }
-    .btn-blue { background: var(--blue); color: #fff; }
-    .btn-gray { background: var(--alt); color: var(--ink); border-color: var(--border); }
-    .btn-red { background: var(--red-soft); color: var(--red); }
-    .btn-reset { background: var(--blue-soft); color: var(--blue); }
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
 
-    .btn-sm {
+    .btn-blue {
+      background: var(--blue);
+      color: #FFFFFF;
+    }
+
+    .btn-blue:hover:not(:disabled) {
+      background: var(--blue-hover);
+    }
+
+    .btn-gray {
+      background: var(--alt);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    .btn-gray:hover:not(:disabled) {
+      border-color: var(--border-strong);
+    }
+
+    .btn-reset {
+      background: var(--blue-soft);
+      color: var(--blue);
+      border-color: rgba(20, 86, 240, 0.2);
+    }
+
+    .btn-red {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: rgba(217, 45, 32, 0.2);
+    }
+
+    .btn-top {
+      height: 32px;
+      padding: 0 10px;
+      font-size: 12px;
+    }
+
+    .btn-xs {
       height: 28px;
       padding: 0 9px;
       font-size: 11.5px;
       border-radius: 6px;
     }
 
-    .toast {
-      display: none;
-      padding: 8px 12px;
-      border-radius: 8px;
-      font-size: 12.5px;
-      font-weight: 600;
-      margin-bottom: 10px;
+    .table-scroll {
+      width: 100%;
+      overflow-x: auto;
     }
 
-    .toast.show { display: block; }
-    .toast.ok { background: var(--green-soft); color: var(--green); }
-    .toast.err { background: var(--red-soft); color: var(--red); }
+    table {
+      width: 100%;
+      min-width: 650px;
+      table-layout: fixed;
+      border-collapse: collapse;
+    }
 
-    .item {
+    thead th {
+      height: 36px;
+      padding: 0 12px;
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.35px;
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+    }
+
+    thead th.col-act,
+    tbody td.col-act {
+      text-align: right;
+    }
+
+    tbody tr {
+      height: 58px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr:last-child {
+      border-bottom: none;
+    }
+
+    tbody td {
+      padding: 8px 12px;
+      vertical-align: middle;
+      overflow: hidden;
+    }
+
+    .col-key { width: 34%; }
+    .col-exp { width: 27%; }
+    .col-dev { width: 19%; }
+    .col-act { width: 20%; }
+
+    .key-cell {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
-      padding: 10px 4px;
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
-    }
-
-    .item:last-child { border-bottom: none; }
-
-    .item-left {
-      display: flex;
-      align-items: center;
       gap: 8px;
-      flex-wrap: wrap;
     }
 
-    .key-text {
+    .key-code {
       font-family: var(--mono);
       font-weight: 700;
-      font-size: 13px;
+      font-size: 12.5px;
+      color: var(--ink);
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .meta-stack {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 3px;
     }
 
     .pill {
-      padding: 3px 8px;
+      height: 21px;
+      padding: 0 8px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      white-space: nowrap;
     }
 
     .pill-ok { background: var(--green-soft); color: var(--green); }
+    .pill-once { background: var(--amber-soft); color: var(--amber); }
     .pill-exp { background: var(--red-soft); color: var(--red); }
     .pill-lock { background: var(--blue-soft); color: var(--blue); }
     .pill-free { background: var(--alt); color: var(--muted); }
 
-    .item-actions {
-      display: flex;
+    .sub-line {
+      font-size: 11px;
+      color: var(--muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    .act-group {
+      display: inline-flex;
       align-items: center;
+      justify-content: flex-end;
       gap: 6px;
+    }
+
+    .empty-row {
+      height: 76px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    @media (max-width: 640px) {
+      .top-bar {
+        height: auto;
+        min-height: 54px;
+        padding: 10px 12px;
+        flex-wrap: wrap;
+      }
+      .row-time {
+        grid-template-columns: 1fr;
+      }
+      .section-sub {
+        display: none;
+      }
     }
   </style>
 </head>
 <body>
-  <!-- PIN Gate (default: 12345678) -->
-  <div class="pin-wrap" id="pinScreen" style="display:none;">
-    <form class="card" id="pinForm" style="display:flex; flex-direction:column; gap:10px; text-align:center; padding:18px;">
-      <div style="font-weight:700; font-size:16px;">Cefla Panel</div>
-      <input type="password" id="inpPin" placeholder="PIN Admin" style="text-align:center; font-weight:700;" required autocomplete="off" />
-      <div id="pinErr" style="color:var(--red); font-size:12px; font-weight:600; display:none;">PIN salah</div>
-      <button type="submit" class="btn btn-blue" style="width:100%;">Buka</button>
+  <div class="pin-shell" id="pinScreen" style="display:none;">
+    <form class="pin-card" id="pinForm">
+      <div style="display:flex; align-items:center; justify-content:center; gap:8px;">
+        <span class="logo">C</span>
+        <span style="font-size:16px; font-weight:700;">Cefla Panel</span>
+      </div>
+      <input
+        type="password"
+        id="inpPin"
+        placeholder="Masukkan PIN Admin"
+        style="text-align:center; font-weight:700;"
+        required
+        autocomplete="off"
+      />
+      <div id="pinErr" class="pin-err"></div>
+      <button type="submit" class="btn btn-blue" style="width:100%;">Masuk Panel</button>
     </form>
   </div>
 
-  <!-- Main Minimalist Panel -->
-  <div class="wrap" id="mainScreen" style="display:none;">
-    <div class="bar">
-      <div class="title">
+  <div class="app-shell" id="mainScreen" style="display:none;">
+    <!-- BAGIAN ATAS: Header Tetap -->
+    <header class="top-bar">
+      <div class="brand">
         <span class="logo">C</span>
-        <span>Cefla Key</span>
+        <span class="brand-title">Cefla Panel</span>
+        <span class="count-pill" id="keyCount">0 Key</span>
       </div>
-      <div style="display:flex; gap:6px;">
-        <button type="button" class="btn btn-gray btn-sm" id="btnRefresh">↻</button>
-        <button type="button" class="btn btn-gray btn-sm" id="btnLockOut">Keluar</button>
+      <div class="top-actions">
+        <span class="sync-badge" id="syncBadge">Siap</span>
+        <button type="button" class="btn btn-gray btn-top" id="btnRefresh">Refresh</button>
+        <button type="button" class="btn btn-gray btn-top" id="btnLogout">Keluar</button>
       </div>
-    </div>
+    </header>
 
-    <div id="toast" class="toast"></div>
+    <!-- BAGIAN TENGAH: Buat Key & Pengaturan Waktu Custom -->
+    <section class="section-card">
+      <div class="section-head">
+        <span class="section-label">Buat Token / Key Baru</span>
+        <span class="section-sub">Otomatis tersimpan ke server • Maks 1 HP</span>
+      </div>
+      <form class="create-body" id="createForm">
+        <div class="row-key">
+          <input
+            type="text"
+            id="inpKey"
+            class="inp-token"
+            maxlength="32"
+            placeholder="Ketik key manual atau klik Generate..."
+            autocomplete="off"
+          />
+          <button type="button" class="btn btn-gray" id="btnGenerate">Generate</button>
+        </div>
 
-    <form class="card create-row" id="createForm">
-      <input type="text" id="inpKey" class="key-inp" placeholder="Key" required autocomplete="off" />
-      <button type="button" class="btn btn-gray" id="btnRandom">Acak</button>
-      <select id="selDur">
-        <option value="1h">1 Jam</option>
-        <option value="1d">1 Hari</option>
-        <option value="7d" selected>7 Hari</option>
-        <option value="30d">30 Hari</option>
-        <option value="perm">Permanen</option>
-      </select>
-      <button type="submit" class="btn btn-blue" id="btnCreate">+ Buat</button>
-    </form>
+        <div class="row-time">
+          <select id="selMode">
+            <option value="minutes">Menitan (Custom Menit)</option>
+            <option value="days" selected>Harian (Custom Hari)</option>
+            <option value="date_only">Tanggal Saja (Manual)</option>
+            <option value="datetime">Tanggal &amp; Jam (Manual)</option>
+            <option value="onetime">Sekali Pakai (1x Masuk)</option>
+            <option value="perm">Permanen</option>
+          </select>
 
-    <div class="card">
-      <div id="keyList"></div>
-    </div>
+          <div class="time-slot" id="timeSlot"></div>
+
+          <button type="submit" class="btn btn-blue" id="btnSave">+ Simpan Key</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- BAGIAN BAWAH: Tabel Daftar Key & Device Lock -->
+    <section class="section-card">
+      <div class="section-head">
+        <span class="section-label">Daftar Key &amp; Status Device</span>
+        <span class="section-sub">Device otomatis terkunci dari HP (Maks 1/1)</span>
+      </div>
+      <div class="table-scroll">
+        <table>
+          <thead>
+            <tr>
+              <th class="col-key">Token / Key</th>
+              <th class="col-exp">Masa Aktif</th>
+              <th class="col-dev">Device (Maks 1)</th>
+              <th class="col-act">Aksi</th>
+            </tr>
+          </thead>
+          <tbody id="keyTableBody">
+            <tr>
+              <td colspan="4" class="empty-row">Memuat data...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
   </div>
 
   <script>
     (function () {
       "use strict";
 
-      const API = "https://api.restful-api.dev/objects";
-      const ENC_MASTER = "05035e5c596e48580f08030a0a550d5307090257555a596f485e5c0a04000701";
+      const API_BASE = "https://api.npoint.io";
+      const ENC_DOC_TOKEN = "5151510f506a475e08080205015701020601055d";
       const PIN_CHECK_SHA = "f7ed646f88bc0206027b31e2ab28089fbef282066e3dfaeed79ede76dddf21fc";
-      const PAGE_CAP = 7;
+      const LS_PIN = "cefla_panel_pin_v4";
 
-      const LS_PIN = "cefla_panel_pin_v3";
-      const LS_PLAIN_MAP = "cefla_plain_map_v3";
+      let activePin = "";
+      let docToken = "";
+      let keysMap = {};
+      let badgeTimer = null;
 
       function sha256Hex(asciiStr) {
         const bytes = new TextEncoder().encode(asciiStr);
@@ -303,343 +676,473 @@
         return Array.from(H).map(x => x.toString(16).padStart(8, "0")).join("");
       }
 
-      function decryptMasterId(pin) {
-        const keyBytes = new TextEncoder().encode("cefla_pin:" + pin.trim());
-        const out = [];
-        for (let i = 0; i < ENC_MASTER.length; i += 2) {
-          const b = parseInt(ENC_MASTER.slice(i, i + 2), 16);
-          out.push(b ^ keyBytes[(i / 2) % keyBytes.length]);
+      function decryptDocToken(pin) {
+        const kb = new TextEncoder().encode("cefla_pin:" + pin.trim());
+        const out = new Uint8Array(ENC_DOC_TOKEN.length / 2);
+        for (let i = 0; i < out.length; i++) {
+          const b = parseInt(ENC_DOC_TOKEN.slice(i * 2, i * 2 + 2), 16);
+          out[i] = b ^ kb[i % kb.length];
         }
-        return new TextDecoder().decode(new Uint8Array(out));
+        return new TextDecoder().decode(out);
       }
 
-      function hexToB64u(hex) {
-        const bytes = new Uint8Array(hex.length / 2);
-        for (let i = 0; i < bytes.length; i++) bytes[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+      function encPlainKey(plainKey, pin) {
+        const kb = new TextEncoder().encode("cefla_kenc:" + pin);
+        const pb = new TextEncoder().encode(normKey(plainKey));
         let bin = "";
-        bytes.forEach(b => bin += String.fromCharCode(b));
+        for (let i = 0; i < pb.length; i++) {
+          bin += String.fromCharCode(pb[i] ^ kb[i % kb.length]);
+        }
         return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
       }
 
-      function b64uToHex(b64u) {
-        const pad = "=".repeat((4 - (b64u.length % 4)) % 4);
-        const bin = atob(b64u.replace(/-/g, "+").replace(/_/g, "/") + pad);
-        let hex = "";
-        for (let i = 0; i < bin.length; i++) hex += bin.charCodeAt(i).toString(16).padStart(2, "0");
-        return hex;
+      function decPlainKey(b64u, pin) {
+        if (!b64u) return "";
+        try {
+          const pad = "=".repeat((4 - (b64u.length % 4)) % 4);
+          const bin = atob(b64u.replace(/-/g, "+").replace(/_/g, "/") + pad);
+          const kb = new TextEncoder().encode("cefla_kenc:" + pin);
+          const out = new Uint8Array(bin.length);
+          for (let i = 0; i < bin.length; i++) {
+            out[i] = bin.charCodeAt(i) ^ kb[i % kb.length];
+          }
+          return new TextDecoder().decode(out);
+        } catch (_) {
+          return "";
+        }
       }
 
-      const norm = (s) => String(s || "").trim().toUpperCase();
-      const hash24 = (k) => sha256Hex("cefla-v1:" + norm(k)).slice(0, 24);
-      const hintKey = (k) => {
-        const c = norm(k);
-        return c.length <= 6 ? (c.slice(0, 2) + "****") : (c.slice(0, 2) + "-****-" + c.slice(-4));
-      };
+      function normKey(s) {
+        return String(s || "").trim().toUpperCase();
+      }
 
-      function genKey() {
+      function hash24(k) {
+        return sha256Hex("cefla-v1:" + normKey(k)).slice(0, 24);
+      }
+
+      function generateRandomKey() {
         const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
-        const seg = (n) => {
-          const a = new Uint8Array(n);
-          crypto.getRandomValues(a);
-          return Array.from(a).map(b => chars[b % chars.length]).join("");
+        const seg = (len) => {
+          const buf = new Uint8Array(len);
+          crypto.getRandomValues(buf);
+          return Array.from(buf).map(b => chars[b % chars.length]).join("");
         };
         return "CF-" + seg(4) + "-" + seg(4) + "-" + seg(4);
       }
 
-      function calcExpSec(dur) {
-        if (dur === "perm") return 0;
-        const sec = { "1h": 3600, "1d": 86400, "7d": 7 * 86400, "30d": 30 * 86400 }[dur] || 7 * 86400;
-        return Math.floor(Date.now() / 1000) + sec;
-      }
-
-      let masterId = "";
-      let pages = []; // [{ id, slots: [b64u], prev: b64u }]
-      let items = []; // [{ id, b64u, h, m, e, d, t }]
-
-      function loadPlainMap() {
-        try { return JSON.parse(localStorage.getItem(LS_PLAIN_MAP) || "{}"); } catch (_) { return {}; }
-      }
-      function savePlainForHash(h24, plain) {
-        const m = loadPlainMap();
-        m[h24] = plain;
-        localStorage.setItem(LS_PLAIN_MAP, JSON.stringify(m));
-      }
-
-      let toastTimer = null;
-      function msg(text, ok = true) {
-        const el = document.getElementById("toast");
+      function setBadge(text, state, autoResetMs) {
+        const el = document.getElementById("syncBadge");
         el.textContent = text;
-        el.className = "toast show " + (ok ? "ok" : "err");
-        clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { el.className = "toast"; }, 2200);
+        el.className = "sync-badge" + (state ? " " + state : "");
+        clearTimeout(badgeTimer);
+        if (autoResetMs) {
+          badgeTimer = setTimeout(() => {
+            el.textContent = "Tersinkron";
+            el.className = "sync-badge ok";
+          }, autoResetMs);
+        }
       }
 
-      async function apiGet(url) {
-        const r = await fetch(url, { cache: "no-store" });
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
+      function toLocalIsoDate(d) {
+        const y = d.getFullYear();
+        const m = String(d.getMonth() + 1).padStart(2, "0");
+        const day = String(d.getDate()).padStart(2, "0");
+        return y + "-" + m + "-" + day;
       }
 
-      async function apiPost(name, data) {
-        const r = await fetch(API, {
+      function toLocalIsoDateTime(d) {
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return toLocalIsoDate(d) + "T" + hh + ":" + mm;
+      }
+
+      function renderTimeModeControl() {
+        const mode = document.getElementById("selMode").value;
+        const slot = document.getElementById("timeSlot");
+        slot.innerHTML = "";
+
+        if (mode === "minutes") {
+          slot.innerHTML =
+            '<div class="unit-wrap">' +
+            '<input type="number" id="inpMinutes" min="1" max="525600" value="30" required />' +
+            '<span class="unit-tag">Menit</span>' +
+            '</div>';
+        } else if (mode === "days") {
+          slot.innerHTML =
+            '<div class="unit-wrap">' +
+            '<input type="number" id="inpDays" min="1" max="3650" value="7" required />' +
+            '<span class="unit-tag">Hari</span>' +
+            '</div>';
+        } else if (mode === "date_only") {
+          const def = new Date(Date.now() + 7 * 86400 * 1000);
+          slot.innerHTML = '<input type="date" id="inpDateOnly" value="' + toLocalIsoDate(def) + '" required />';
+        } else if (mode === "datetime") {
+          const def = new Date(Date.now() + 24 * 3600 * 1000);
+          slot.innerHTML = '<input type="datetime-local" id="inpDateTime" value="' + toLocalIsoDateTime(def) + '" required />';
+        } else if (mode === "onetime") {
+          slot.innerHTML = '<div class="mode-note">Habis otomatis setelah 1x masuk</div>';
+        } else {
+          slot.innerHTML = '<div class="mode-note">Aktif permanen tanpa batas waktu</div>';
+        }
+      }
+
+      function computeTimeConfig() {
+        const mode = document.getElementById("selMode").value;
+        const nowSec = Math.floor(Date.now() / 1000);
+
+        if (mode === "perm") {
+          return { e: 0, o: 0 };
+        }
+        if (mode === "onetime") {
+          return { e: 0, o: 1 };
+        }
+        if (mode === "minutes") {
+          const mins = Number(document.getElementById("inpMinutes").value);
+          if (!Number.isFinite(mins) || mins < 1) throw new Error("Menit minimal 1");
+          return { e: nowSec + Math.round(mins * 60), o: 0 };
+        }
+        if (mode === "days") {
+          const days = Number(document.getElementById("inpDays").value);
+          if (!Number.isFinite(days) || days < 1) throw new Error("Hari minimal 1");
+          return { e: nowSec + Math.round(days * 86400), o: 0 };
+        }
+        if (mode === "date_only") {
+          const raw = document.getElementById("inpDateOnly").value;
+          if (!raw) throw new Error("Pilih tanggal habis");
+          const parts = raw.split("-").map(Number);
+          const dt = new Date(parts[0], parts[1] - 1, parts[2], 23, 59, 59, 0);
+          const sec = Math.floor(dt.getTime() / 1000);
+          if (!Number.isFinite(sec) || sec <= nowSec) throw new Error("Tanggal sudah lewat");
+          return { e: sec, o: 0 };
+        }
+        if (mode === "datetime") {
+          const raw = document.getElementById("inpDateTime").value;
+          if (!raw) throw new Error("Pilih tanggal & jam");
+          const dt = new Date(raw);
+          const sec = Math.floor(dt.getTime() / 1000);
+          if (!Number.isFinite(sec) || sec <= nowSec) throw new Error("Waktu sudah lewat");
+          return { e: sec, o: 0 };
+        }
+        return { e: 0, o: 0 };
+      }
+
+      function formatDateTimeShort(epochSec) {
+        const d = new Date(epochSec * 1000);
+        const months = ["Jan", "Feb", "Mar", "Apr", "Mei", "Jun", "Jul", "Agu", "Sep", "Okt", "Nov", "Des"];
+        const day = String(d.getDate()).padStart(2, "0");
+        const mon = months[d.getMonth()];
+        const yr = d.getFullYear();
+        const hh = String(d.getHours()).padStart(2, "0");
+        const mm = String(d.getMinutes()).padStart(2, "0");
+        return day + " " + mon + " " + yr + ", " + hh + ":" + mm;
+      }
+
+      function describeExpiry(rec) {
+        const o = Number(rec.o || 0);
+        const e = Number(rec.e || 0);
+        const nowSec = Math.floor(Date.now() / 1000);
+
+        if (o === 2) {
+          return {
+            cls: "pill-exp",
+            badge: "Habis (1x Pakai)",
+            sub: "Sudah dipakai 1x masuk"
+          };
+        }
+        if (o === 1 && e === 0) {
+          return {
+            cls: "pill-once",
+            badge: "Sekali Pakai",
+            sub: "Belum dipakai (jatah 1x)"
+          };
+        }
+        if (e === 0) {
+          return {
+            cls: "pill-ok",
+            badge: "Permanen",
+            sub: "Tanpa batas waktu"
+          };
+        }
+        const diff = e - nowSec;
+        if (diff <= 0) {
+          return {
+            cls: "pill-exp",
+            badge: "Expired",
+            sub: "Habis " + formatDateTimeShort(e)
+          };
+        }
+        const totalMins = Math.max(1, Math.ceil(diff / 60));
+        const days = Math.floor(totalMins / 1440);
+        const hours = Math.floor((totalMins % 1440) / 60);
+        const mins = totalMins % 60;
+        let rem = "";
+        if (days > 0) {
+          rem = days + "h " + hours + "j";
+        } else if (hours > 0) {
+          rem = hours + "j " + mins + "m";
+        } else {
+          rem = mins + " menit";
+        }
+        return {
+          cls: "pill-ok",
+          badge: "Aktif • " + rem,
+          sub: "s/d " + formatDateTimeShort(e)
+        };
+      }
+
+      async function fetchCloudDoc() {
+        const res = await fetch(API_BASE + "/" + docToken + "?_=" + Date.now(), {
+          method: "GET",
+          cache: "no-store"
+        });
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const json = await res.json();
+        return (json && typeof json.keys === "object" && json.keys) ? json.keys : {};
+      }
+
+      async function pushCloudDoc(nextKeysMap) {
+        const res = await fetch(API_BASE + "/" + docToken, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, data })
+          body: JSON.stringify({ v: 2, keys: nextKeysMap })
         });
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const saved = await res.json();
+        keysMap = (saved && typeof saved.keys === "object" && saved.keys) ? saved.keys : nextKeysMap;
       }
 
-      async function apiPut(id, name, data) {
-        const r = await fetch(API + "/" + id, {
-          method: "PUT",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ name, data })
-        });
-        if (!r.ok) throw new Error("HTTP " + r.status);
-        return r.json();
-      }
-
-      async function loadRegistry() {
-        pages = [];
-        const allB64 = [];
-        let currHex = masterId;
-        let guard = 0;
-
-        while (currHex && guard++ < 25) {
-          const pg = await apiGet(API + "/" + currHex);
-          const d = pg.data || {};
-          const slots = d.s ? String(d.s).split(",").filter(Boolean) : [];
-          const prev = d.p ? String(d.p).trim() : "";
-          pages.push({ id: currHex, slots, prev });
-          slots.forEach(s => allB64.push(s));
-          currHex = prev ? b64uToHex(prev) : "";
+      async function reloadFromServer(showStatus) {
+        if (showStatus) setBadge("Memuat...", "busy");
+        try {
+          keysMap = await fetchCloudDoc();
+          renderTable();
+          setBadge("Tersinkron", "ok");
+        } catch (err) {
+          setBadge("Gagal muat", "err");
         }
+      }
 
-        if (allB64.length === 0) {
-          items = [];
-          render();
+      function renderTable() {
+        const tbody = document.getElementById("keyTableBody");
+        const entries = Object.entries(keysMap)
+          .filter(([, v]) => v && Number(v.e ?? 0) >= 0)
+          .sort((a, b) => Number(b[1].ts || 0) - Number(a[1].ts || 0));
+
+        document.getElementById("keyCount").textContent = entries.length + " Key";
+        tbody.innerHTML = "";
+
+        if (entries.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="4" class="empty-row">Belum ada key terdaftar.</td></tr>';
           return;
         }
 
-        const hexIds = allB64.map(b64uToHex);
-        const byId = new Map();
-        for (let i = 0; i < hexIds.length; i += 15) {
-          const chunk = hexIds.slice(i, i + 15);
-          const q = chunk.map(x => "id=" + encodeURIComponent(x)).join("&");
-          const arr = await apiGet(API + "?" + q);
-          arr.forEach(o => byId.set(o.id, o.data || {}));
-        }
+        entries.forEach(([h, rec]) => {
+          const tr = document.createElement("tr");
+          const plainKey = decPlainKey(rec.c || "", activePin) || ("HASH-" + h.slice(0, 8));
 
-        items = hexIds
-          .filter(hid => byId.has(hid))
-          .map(hid => {
-            const kd = byId.get(hid);
-            return {
-              id: hid,
-              b64u: hexToB64u(hid),
-              h: kd.h || "",
-              m: kd.m || "CF-****",
-              e: Number(kd.e || 0),
-              d: kd.d || "",
-              t: kd.t || ""
-            };
-          })
-          .filter(it => it.e >= 0);
+          // Col 1: Token + Copy
+          const tdKey = document.createElement("td");
+          tdKey.className = "col-key";
+          const keyWrap = document.createElement("div");
+          keyWrap.className = "key-cell";
 
-        render();
-      }
+          const codeSpan = document.createElement("span");
+          codeSpan.className = "key-code";
+          codeSpan.title = plainKey;
+          codeSpan.textContent = plainKey;
 
-      function fmtExp(expSec) {
-        if (expSec === 0) return { exp: false, text: "Permanen" };
-        const diff = expSec - Math.floor(Date.now() / 1000);
-        if (diff <= 0) return { exp: true, text: "Expired" };
-        const h = Math.floor(diff / 3600);
-        const d = Math.floor(h / 24);
-        if (d > 0) return { exp: false, text: d + "h " + (h % 24) + "j" };
-        const m = Math.max(1, Math.floor((diff % 3600) / 60));
-        return { exp: false, text: h > 0 ? (h + "j " + m + "m") : (m + "m") };
-      }
+          const btnCopy = document.createElement("button");
+          btnCopy.type = "button";
+          btnCopy.className = "btn btn-gray btn-xs";
+          btnCopy.textContent = "Salin";
+          btnCopy.onclick = () => {
+            navigator.clipboard.writeText(plainKey);
+            setBadge("✓ Key disalin", "ok", 1600);
+          };
 
-      function render() {
-        const root = document.getElementById("keyList");
-        root.innerHTML = "";
-        const plainMap = loadPlainMap();
+          keyWrap.append(codeSpan, btnCopy);
+          tdKey.appendChild(keyWrap);
 
-        if (items.length === 0) {
-          root.innerHTML = '<div style="color:var(--muted); text-align:center; padding:12px;">Kosong</div>';
-          return;
-        }
+          // Col 2: Masa Aktif
+          const tdExp = document.createElement("td");
+          tdExp.className = "col-exp";
+          const expInfo = describeExpiry(rec);
+          tdExp.innerHTML =
+            '<div class="meta-stack">' +
+            '<span class="pill ' + expInfo.cls + '">' + expInfo.badge + '</span>' +
+            '<span class="sub-line"></span>' +
+            '</div>';
+          tdExp.querySelector(".sub-line").textContent = expInfo.sub;
 
-        items.forEach((it) => {
-          const row = document.createElement("div");
-          row.className = "item";
+          // Col 3: Device Lock (Maks 1)
+          const tdDev = document.createElement("td");
+          tdDev.className = "col-dev";
+          const isLocked = Boolean(rec.d);
+          tdDev.innerHTML =
+            '<div class="meta-stack">' +
+            '<span class="pill ' + (isLocked ? "pill-lock" : "pill-free") + '">' +
+            (isLocked ? "1/1 • Terkunci" : "0/1 • Kosong") +
+            '</span>' +
+            '<span class="sub-line"></span>' +
+            '</div>';
+          tdDev.querySelector(".sub-line").textContent = isLocked
+            ? ("ID HP: #" + (rec.t || "LOCK"))
+            : "Belum ada HP";
 
-          const left = document.createElement("div");
-          left.className = "item-left";
+          // Col 4: Aksi (Reset + Hapus tetap di posisi tetap agar tidak geser)
+          const tdAct = document.createElement("td");
+          tdAct.className = "col-act";
+          const actWrap = document.createElement("div");
+          actWrap.className = "act-group";
 
-          const knownPlain = plainMap[it.h] || "";
-          const kSpan = document.createElement("span");
-          kSpan.className = "key-text";
-          kSpan.textContent = knownPlain || it.m;
-          left.appendChild(kSpan);
-
-          if (knownPlain) {
-            const bCopy = document.createElement("button");
-            bCopy.type = "button";
-            bCopy.className = "btn btn-gray btn-sm";
-            bCopy.textContent = "Copy";
-            bCopy.onclick = () => {
-              navigator.clipboard.writeText(knownPlain);
-              msg("Disalin");
-            };
-            left.appendChild(bCopy);
-          }
-
-          const st = fmtExp(it.e);
-          const expPill = document.createElement("span");
-          expPill.className = "pill " + (st.exp ? "pill-exp" : "pill-ok");
-          expPill.textContent = st.text;
-          left.appendChild(expPill);
-
-          const locked = Boolean(it.d);
-          const devPill = document.createElement("span");
-          devPill.className = "pill " + (locked ? "pill-lock" : "pill-free");
-          devPill.textContent = locked ? ("Terkunci" + (it.t ? " • " + it.t : "")) : "Kosong";
-          left.appendChild(devPill);
-
-          const right = document.createElement("div");
-          right.className = "item-actions";
-
-          if (locked) {
-            const bReset = document.createElement("button");
-            bReset.type = "button";
-            bReset.className = "btn btn-reset btn-sm";
-            bReset.textContent = "Reset Device";
-            bReset.onclick = async () => {
-              bReset.disabled = true;
-              try {
-                await apiPut(it.id, "cfk", { h: it.h, m: it.m, e: it.e, d: "", t: "" });
-                it.d = "";
-                it.t = "";
-                render();
-                msg("Device di-reset");
-              } catch (err) {
-                msg("Gagal: " + err.message, false);
-                bReset.disabled = false;
-              }
-            };
-            right.appendChild(bReset);
-          }
-
-          const bDel = document.createElement("button");
-          bDel.type = "button";
-          bDel.className = "btn btn-red btn-sm";
-          bDel.textContent = "Hapus";
-          bDel.onclick = async () => {
-            bDel.disabled = true;
+          const canReset = isLocked || Number(rec.o || 0) === 2;
+          const btnReset = document.createElement("button");
+          btnReset.type = "button";
+          btnReset.className = "btn btn-reset btn-xs";
+          btnReset.textContent = "Reset";
+          btnReset.disabled = !canReset;
+          btnReset.onclick = async () => {
+            btnReset.disabled = true;
+            setBadge("Mereset...", "busy");
             try {
-              await apiPut(it.id, "cfk", { h: it.h, m: it.m, e: -1, d: "", t: "" });
-              for (const pg of pages) {
-                const pos = pg.slots.indexOf(it.b64u);
-                if (pos >= 0) {
-                  pg.slots.splice(pos, 1);
-                  await apiPut(pg.id, "cfi", { s: pg.slots.join(","), p: pg.prev });
-                  break;
+              const latest = await fetchCloudDoc();
+              if (latest[h]) {
+                latest[h].d = "";
+                latest[h].t = "";
+                if (Number(latest[h].o || 0) === 2) {
+                  latest[h].o = 1;
                 }
               }
-              items = items.filter(x => x.id !== it.id);
-              render();
-              msg("Dihapus");
-            } catch (err) {
-              msg("Gagal: " + err.message, false);
-              bDel.disabled = false;
+              await pushCloudDoc(latest);
+              renderTable();
+              setBadge("✓ Device direset", "ok", 1800);
+            } catch (_) {
+              setBadge("Gagal reset", "err");
+              btnReset.disabled = false;
             }
           };
-          right.appendChild(bDel);
 
-          row.append(left, right);
-          root.appendChild(row);
+          const btnDel = document.createElement("button");
+          btnDel.type = "button";
+          btnDel.className = "btn btn-red btn-xs";
+          btnDel.textContent = "Hapus";
+          btnDel.onclick = async () => {
+            btnDel.disabled = true;
+            setBadge("Menghapus...", "busy");
+            try {
+              const latest = await fetchCloudDoc();
+              delete latest[h];
+              await pushCloudDoc(latest);
+              renderTable();
+              setBadge("✓ Key dihapus", "ok", 1800);
+            } catch (_) {
+              setBadge("Gagal hapus", "err");
+              btnDel.disabled = false;
+            }
+          };
+
+          actWrap.append(btnReset, btnDel);
+          tdAct.appendChild(actWrap);
+
+          tr.append(tdKey, tdExp, tdDev, tdAct);
+          tbody.appendChild(tr);
         });
       }
 
+      // Generate HANYA saat tombol Generate diklik
+      document.getElementById("btnGenerate").onclick = () => {
+        const inp = document.getElementById("inpKey");
+        inp.value = generateRandomKey();
+        inp.focus();
+      };
+
+      document.getElementById("selMode").onchange = renderTimeModeControl;
+
+      // Buat Key -> Otomatis tersimpan ke cloud server termasuk enkripsi key utuh
       document.getElementById("createForm").onsubmit = async (e) => {
         e.preventDefault();
-        const btn = document.getElementById("btnCreate");
-        const k = norm(document.getElementById("inpKey").value);
-        if (k.length < 3) return;
-        const h = hash24(k);
-        if (items.some(x => x.h === h)) {
-          msg("Key sudah ada", false);
+        const inp = document.getElementById("inpKey");
+        const plain = normKey(inp.value);
+        if (plain.length < 3) {
+          setBadge("Isi/Generate Key", "err", 2200);
+          inp.focus();
           return;
         }
 
-        btn.disabled = true;
+        let timeCfg;
         try {
-          const m = hintKey(k);
-          const exp = calcExpSec(document.getElementById("selDur").value);
-          const created = await apiPost("cfk", { h, m, e: exp, d: "", t: "" });
-          const newB64 = hexToB64u(created.id);
-
-          const head = pages[0] || { id: masterId, slots: [], prev: "" };
-          if (head.slots.length < PAGE_CAP) {
-            const nextSlots = [newB64].concat(head.slots);
-            await apiPut(masterId, "cfi", { s: nextSlots.join(","), p: head.prev });
-            head.slots = nextSlots;
-            pages[0] = head;
-          } else {
-            const overflow = await apiPost("cfi", { s: head.slots.join(","), p: head.prev });
-            const overB64 = hexToB64u(overflow.id);
-            await apiPut(masterId, "cfi", { s: newB64, p: overB64 });
-            pages.unshift({ id: masterId, slots: [newB64], prev: overB64 });
-          }
-
-          savePlainForHash(h, k);
-          items.unshift({ id: created.id, b64u: newB64, h, m, e: exp, d: "", t: "" });
-          document.getElementById("inpKey").value = genKey();
-          render();
-          msg("Key dibuat");
+          timeCfg = computeTimeConfig();
         } catch (err) {
-          msg("Gagal: " + err.message, false);
-        } finally {
-          btn.disabled = false;
+          setBadge(err.message, "err", 2400);
+          return;
         }
-      };
 
-      document.getElementById("btnRandom").onclick = () => {
-        document.getElementById("inpKey").value = genKey();
+        const h = hash24(plain);
+        const btnSave = document.getElementById("btnSave");
+        btnSave.disabled = true;
+        setBadge("Menyimpan...", "busy");
+
+        try {
+          const latest = await fetchCloudDoc();
+          if (latest[h]) {
+            setBadge("Key sudah ada", "err", 2200);
+            btnSave.disabled = false;
+            return;
+          }
+          latest[h] = {
+            c: encPlainKey(plain, activePin),
+            e: timeCfg.e,
+            o: timeCfg.o,
+            d: "",
+            t: "",
+            ts: Math.floor(Date.now() / 1000)
+          };
+          await pushCloudDoc(latest);
+          // Kosongkan kembali input agar tidak auto-generate tanpa klik
+          inp.value = "";
+          renderTable();
+          setBadge("✓ Tersimpan", "ok", 2000);
+        } catch (_) {
+          setBadge("Gagal simpan", "err");
+        } finally {
+          btnSave.disabled = false;
+        }
       };
 
       document.getElementById("btnRefresh").onclick = () => {
-        loadRegistry().then(() => msg("Diperbarui")).catch(e => msg(e.message, false));
+        reloadFromServer(true);
       };
 
-      document.getElementById("btnLockOut").onclick = () => {
+      document.getElementById("btnLogout").onclick = () => {
         localStorage.removeItem(LS_PIN);
         location.reload();
       };
 
-      function tryUnlockWithPin(pin) {
-        if (sha256Hex("cefla-admin-v3:" + pin.trim()) !== PIN_CHECK_SHA) {
+      function unlockPanel(pin) {
+        const clean = String(pin || "").trim();
+        if (sha256Hex("cefla-admin-v3:" + clean) !== PIN_CHECK_SHA) {
           return false;
         }
-        masterId = decryptMasterId(pin.trim());
-        localStorage.setItem(LS_PIN, pin.trim());
+        activePin = clean;
+        docToken = decryptDocToken(clean);
+        localStorage.setItem(LS_PIN, clean);
+
         document.getElementById("pinScreen").style.display = "none";
-        document.getElementById("mainScreen").style.display = "block";
-        document.getElementById("inpKey").value = genKey();
-        loadRegistry().catch(e => msg("Koneksi gagal: " + e.message, false));
+        document.getElementById("mainScreen").style.display = "flex";
+        document.getElementById("inpKey").value = "";
+        renderTimeModeControl();
+        reloadFromServer(true);
         return true;
       }
 
       document.getElementById("pinForm").onsubmit = (e) => {
         e.preventDefault();
-        const ok = tryUnlockWithPin(document.getElementById("inpPin").value);
-        document.getElementById("pinErr").style.display = ok ? "none" : "block";
+        const ok = unlockPanel(document.getElementById("inpPin").value);
+        document.getElementById("pinErr").textContent = ok ? "" : "PIN Admin salah";
       };
 
-      const savedPin = localStorage.getItem(LS_PIN) || "";
-      if (!savedPin || !tryUnlockWithPin(savedPin)) {
+      const cachedPin = localStorage.getItem(LS_PIN) || "";
+      if (!cachedPin || !unlockPanel(cachedPin)) {
         document.getElementById("pinScreen").style.display = "block";
       }
     })();
