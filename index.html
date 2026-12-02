@@ -1,0 +1,1197 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cefla — Panel Pengelola Kode Login</title>
+  <style>
+    :root {
+      --bg: #F5F6F8;
+      --surface: #FFFFFF;
+      --surface-alt: #EDF0F4;
+      --border: #E2E6EC;
+      --ink: #111317;
+      --muted: #5F6875;
+      --blue: #1456F0;
+      --blue-hover: #0F46CC;
+      --blue-soft: #EBF1FE;
+      --green: #0E9F6E;
+      --green-soft: #E7F7F1;
+      --red: #D92D20;
+      --red-soft: #FEECEB;
+      --warn: #B45309;
+      --warn-soft: #FFF8EB;
+      --warn-border: #F5D596;
+      --radius-lg: 12px;
+      --radius-md: 8px;
+      --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--font-sans);
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .topbar {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+
+    .topbar-inner {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 9px;
+      background: var(--ink);
+      color: #fff;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 15px;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 700;
+      margin: 0;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      color: var(--muted);
+      margin: 0;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .container {
+      max-width: 1080px;
+      margin: 0 auto;
+      padding: 18px;
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 16px;
+    }
+
+    @media (min-width: 900px) {
+      .grid-two {
+        display: grid;
+        grid-template-columns: 1.05fr 0.95fr;
+        gap: 16px;
+        align-items: start;
+      }
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 16px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
+    .card-title {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+
+    .card-desc {
+      margin: 2px 0 0;
+      font-size: 12.5px;
+      color: var(--muted);
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 11px;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 560px) {
+      .row-2 { grid-template-columns: 1fr; }
+    }
+
+    label {
+      display: block;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--ink);
+      margin-bottom: 5px;
+    }
+
+    input[type="text"],
+    input[type="password"],
+    input[type="datetime-local"],
+    select {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-family: inherit;
+      font-size: 13.5px;
+      outline: none;
+      transition: border-color 0.15s, background-color 0.15s;
+    }
+
+    input:focus, select:focus {
+      border-color: var(--blue);
+      background: var(--surface);
+    }
+
+    .mono-input {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      letter-spacing: 0.4px;
+    }
+
+    .input-group {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 9px 14px;
+      border-radius: var(--radius-md);
+      border: 1px solid transparent;
+      font-family: inherit;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.15s, border-color 0.15s;
+    }
+
+    .btn:disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--blue);
+      color: #fff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--blue-hover);
+    }
+
+    .btn-green {
+      background: var(--green);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      background: var(--surface-alt);
+      color: var(--ink);
+      border-color: var(--border);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: #E3E7EE;
+    }
+
+    .btn-danger-soft {
+      background: var(--red-soft);
+      color: var(--red);
+      border-color: #FBCfca;
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 12px;
+      border-radius: 6px;
+    }
+
+    .preset-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 6px;
+    }
+
+    .pill-choice {
+      padding: 5px 10px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--ink);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .pill-choice.active {
+      background: var(--blue-soft);
+      border-color: var(--blue);
+      color: var(--blue);
+    }
+
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+    }
+
+    @media (max-width: 680px) {
+      .stats-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .stat-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px 14px;
+    }
+
+    .stat-num {
+      font-size: 20px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .status-banner {
+      padding: 10px 13px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      font-weight: 600;
+      display: none;
+    }
+
+    .status-banner.show { display: block; }
+    .status-banner.ok { background: var(--green-soft); color: var(--green); border: 1px solid #A7F3D0; }
+    .status-banner.err { background: var(--red-soft); color: var(--red); border: 1px solid #FECACA; }
+    .status-banner.warn { background: var(--warn-soft); color: var(--warn); border: 1px solid var(--warn-border); }
+
+    .table-wrap {
+      overflow-x: auto;
+      margin-top: 8px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      min-width: 680px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 10px 10px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: middle;
+    }
+
+    th {
+      font-size: 12px;
+      color: var(--muted);
+      font-weight: 600;
+      background: var(--bg);
+    }
+
+    .code-chip {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 700;
+      padding: 4px 8px;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: inline-block;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+
+    .badge-active { background: var(--green-soft); color: var(--green); }
+    .badge-expired { background: var(--red-soft); color: var(--red); }
+    .badge-disabled { background: var(--warn-soft); color: var(--warn); }
+
+    .actions-cell {
+      display: flex;
+      gap: 5px;
+      flex-wrap: wrap;
+    }
+
+    .hint-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--bg);
+      border: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    .hint-box code {
+      font-family: var(--font-mono);
+      color: var(--ink);
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <span class="brand-mark">C</span>
+        <div>
+          <h1 class="brand-title">Cefla — Panel Kode Login</h1>
+          <p class="brand-sub">Kelola kode akses, masa aktif expired, kunci ID HP & sinkron GitHub</p>
+        </div>
+      </div>
+      <div class="top-actions">
+        <button type="button" class="btn btn-secondary" id="btnPullGh">Tarik dari GitHub</button>
+        <button type="button" class="btn btn-secondary" id="btnDownloadJson">Download codes.json</button>
+        <label class="btn btn-secondary" style="margin:0;">
+          Import JSON
+          <input type="file" id="fileImportJson" accept=".json,application/json" style="display:none;" />
+        </label>
+        <button type="button" class="btn btn-green" id="btnPushGh">Simpan & Push ke GitHub</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="statusBanner" class="status-banner"></div>
+
+    <section class="stats-strip">
+      <div class="stat-box">
+        <div class="stat-num" id="statTotal">0</div>
+        <div class="stat-label">Total Kode</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statActive" style="color:var(--green)">0</div>
+        <div class="stat-label">Aktif & Berlaku</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statExpired" style="color:var(--red)">0</div>
+        <div class="stat-label">Sudah Expired</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-num" id="statDisabled" style="color:var(--warn)">0</div>
+        <div class="stat-label">Dinonaktifkan</div>
+      </div>
+    </section>
+
+    <div class="grid-two">
+      <!-- Form Buat Kode Baru -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Buat Kode Akses Baru</h2>
+            <p class="card-desc">Kode di-hash SHA-256 otomatis saat disimpan ke codes.json agar repo GitHub Public tetap aman.</p>
+          </div>
+        </div>
+
+        <form id="createCodeForm" class="form-grid">
+          <div>
+            <label for="inpCode">Kode Login</label>
+            <div class="input-group">
+              <input type="text" id="inpCode" class="mono-input" placeholder="CEFLA-XXXX-XXXX" required autocomplete="off" />
+              <button type="button" class="btn btn-secondary" id="btnGenRandom">Acak</button>
+            </div>
+          </div>
+
+          <div>
+            <label>Durasi Masa Aktif</label>
+            <div class="preset-pills" id="durationPills">
+              <button type="button" class="pill-choice" data-dur="1h">1 Jam</button>
+              <button type="button" class="pill-choice" data-dur="6h">6 Jam</button>
+              <button type="button" class="pill-choice" data-dur="1d">1 Hari</button>
+              <button type="button" class="pill-choice" data-dur="3d">3 Hari</button>
+              <button type="button" class="pill-choice active" data-dur="7d">7 Hari</button>
+              <button type="button" class="pill-choice" data-dur="30d">30 Hari</button>
+              <button type="button" class="pill-choice" data-dur="perm">Permanen</button>
+              <button type="button" class="pill-choice" data-dur="custom">Pilih Tanggal/Jam</button>
+            </div>
+          </div>
+
+          <div id="customDateWrap" style="display:none;">
+            <label for="inpCustomExp">Waktu Berakhir (Expired)</label>
+            <input type="datetime-local" id="inpCustomExp" />
+          </div>
+
+          <div class="row-2">
+            <div>
+              <label for="selDeviceMode">Kunci Perangkat (HP)</label>
+              <select id="selDeviceMode">
+                <option value="*">Bebas HP (Semua Perangkat)</option>
+                <option value="lock">Kunci ke 1 ID Perangkat</option>
+              </select>
+            </div>
+            <div id="deviceIdWrap" style="display:none;">
+              <label for="inpDeviceId">ID Perangkat dari Layar Login HP</label>
+              <input type="text" id="inpDeviceId" class="mono-input" placeholder="CF-ABCD-1234" />
+            </div>
+          </div>
+
+          <div>
+            <label for="inpNote">Catatan / Nama Pemakai (Opsional)</label>
+            <input type="text" id="inpNote" placeholder="Contoh: Andi - Paket 7 Hari" />
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%; margin-top:4px;">+ Tambahkan ke Daftar Kode</button>
+        </form>
+      </section>
+
+      <!-- Konfigurasi Koneksi GitHub -->
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Koneksi Repository GitHub</h2>
+            <p class="card-desc">Token hanya disimpan di browser ini untuk 1-klik update file <code>codes.json</code> di GitHub Anda.</p>
+          </div>
+        </div>
+
+        <div class="form-grid">
+          <div class="row-2">
+            <div>
+              <label for="ghOwner">Username GitHub</label>
+              <input type="text" id="ghOwner" value="IAmYoursRey" placeholder="contoh: IAmYoursRey" autocomplete="off" />
+            </div>
+            <div>
+              <label for="ghRepo">Nama Repository</label>
+              <input type="text" id="ghRepo" value="Cesfla" placeholder="contoh: Cesfla" autocomplete="off" />
+            </div>
+          </div>
+
+          <div class="row-2">
+            <div>
+              <label for="ghBranch">Branch</label>
+              <input type="text" id="ghBranch" value="main" />
+            </div>
+            <div>
+              <label for="ghPath">Nama File Data</label>
+              <input type="text" id="ghPath" value="codes.json" />
+            </div>
+          </div>
+
+          <div>
+            <label for="ghToken">GitHub Personal Access Token (Izin Contents: Read & Write)</label>
+            <input type="password" id="ghToken" placeholder="ghp_... atau github_pat_..." autocomplete="off" />
+          </div>
+
+          <button type="button" class="btn btn-secondary" id="btnSaveGhCfg">Simpan Konfigurasi GitHub di Browser</button>
+        </div>
+
+        <div class="hint-box" id="apkConfigPreview">
+          Isi <b>Username</b> & <b>Repository</b> di atas untuk melihat konfigurasi <code>github-config.properties</code> pada APK Cefla.
+        </div>
+      </section>
+    </div>
+
+    <!-- Tabel Daftar Kode -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">Daftar Kode Terdaftar</h2>
+          <p class="card-desc">Setiap perubahan di tabel dapat langsung di-push ke GitHub atau diunduh sebagai <code>codes.json</code>.</p>
+        </div>
+        <input type="text" id="inpSearch" placeholder="Cari kode / catatan..." style="max-width:240px;" />
+      </div>
+
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Kode Akses</th>
+              <th>Status</th>
+              <th>Batas Waktu (Expired)</th>
+              <th>Kunci HP</th>
+              <th>Catatan</th>
+              <th>Aksi Cepat</th>
+            </tr>
+          </thead>
+          <tbody id="codesTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const STORAGE_RECORDS_KEY = "cefla_admin_records_v1";
+      const STORAGE_GH_CFG_KEY = "cefla_admin_gh_cfg_v1";
+
+      // Pure-JS SHA-256 (works everywhere including offline file:// in Windows Explorer!)
+      function sha256Hex(asciiStr) {
+        const bytes = new TextEncoder().encode(asciiStr);
+        const K = new Uint32Array([
+          0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+          0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+          0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+          0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+          0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+          0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+          0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+          0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+        ]);
+        const H = new Uint32Array([
+          0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a,
+          0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
+        ]);
+        const bitLen = bytes.length * 8;
+        const padLen = ((bytes.length + 9 + 63) & ~63);
+        const msg = new Uint8Array(padLen);
+        msg.set(bytes);
+        msg[bytes.length] = 0x80;
+        const dv = new DataView(msg.buffer);
+        dv.setUint32(padLen - 8, Math.floor(bitLen / 0x100000000), false);
+        dv.setUint32(padLen - 4, bitLen >>> 0, false);
+
+        const W = new Uint32Array(64);
+        for (let off = 0; off < padLen; off += 64) {
+          for (let i = 0; i < 16; i++) W[i] = dv.getUint32(off + i * 4, false);
+          for (let i = 16; i < 64; i++) {
+            const s0 = ((W[i - 15] >>> 7) | (W[i - 15] << 25)) ^ ((W[i - 15] >>> 18) | (W[i - 15] << 14)) ^ (W[i - 15] >>> 3);
+            const s1 = ((W[i - 2] >>> 17) | (W[i - 2] << 15)) ^ ((W[i - 2] >>> 19) | (W[i - 2] << 13)) ^ (W[i - 2] >>> 10);
+            W[i] = (W[i - 16] + s0 + W[i - 7] + s1) >>> 0;
+          }
+          let [a, b, c, d, e, f, g, h] = H;
+          for (let i = 0; i < 64; i++) {
+            const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7));
+            const ch = (e & f) ^ (~e & g);
+            const t1 = (h + S1 + ch + K[i] + W[i]) >>> 0;
+            const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10));
+            const maj = (a & b) ^ (a & c) ^ (b & c);
+            const t2 = (S0 + maj) >>> 0;
+            h = g; g = f; f = e; e = (d + t1) >>> 0;
+            d = c; c = b; b = a; a = (t1 + t2) >>> 0;
+          }
+          H[0] = (H[0] + a) >>> 0; H[1] = (H[1] + b) >>> 0; H[2] = (H[2] + c) >>> 0; H[3] = (H[3] + d) >>> 0;
+          H[4] = (H[4] + e) >>> 0; H[5] = (H[5] + f) >>> 0; H[6] = (H[6] + g) >>> 0; H[7] = (H[7] + h) >>> 0;
+        }
+        return Array.from(H).map(x => x.toString(16).padStart(8, "0")).join("");
+      }
+
+      function normalizeCode(raw) {
+        return String(raw || "").trim().toUpperCase();
+      }
+
+      function computeCodeHash(code) {
+        return sha256Hex("cefla-v1:" + normalizeCode(code));
+      }
+
+      function computeDeviceHash(devId) {
+        return sha256Hex("cefla-devlock-v1:" + String(devId || "").trim().toUpperCase());
+      }
+
+      function maskCodeHint(code) {
+        const clean = normalizeCode(code);
+        if (clean.length <= 6) return clean.slice(0, 2) + "****";
+        return clean.slice(0, 2) + "-****-" + clean.slice(-4);
+      }
+
+      // Public-safe seed (stores ONLY irreversible SHA-256 hashes, zero plaintext codes in public HTML!)
+      function defaultStarterRecords() {
+        return [
+          {
+            id: "master_01",
+            plain_code: "",
+            code_hint: "CF-****-8W5R",
+            code_sha256: "a79eb77a5314bdb0079a1a07a65e3e54add7c81ef61a92292721a4c8d701888e",
+            active: true,
+            expires_at: null,
+            device_id: "*",
+            note: "Kode Master Permanen (Admin)"
+          },
+          {
+            id: "pkg_30d",
+            plain_code: "",
+            code_hint: "CF-****-2L9Q",
+            code_sha256: "4927f3ee46c70551fbea5e612b0f5cde538de77d3f721fe9af44a8dd974ac724",
+            active: true,
+            expires_at: "2027-01-01T23:59:59+07:00",
+            device_id: "*",
+            note: "Paket 30 Hari (Bebas HP)"
+          },
+          {
+            id: "pkg_7d",
+            plain_code: "",
+            code_hint: "CF-****-4Y8Z",
+            code_sha256: "ae6ffec7f5f5fd3613fa1660395f9770d16608a3f9851263e00efe1aa3108b4b",
+            active: true,
+            expires_at: "2026-12-10T23:59:59+07:00",
+            device_id: "*",
+            note: "Paket 7 Hari (Bebas HP)"
+          },
+          {
+            id: "pkg_1d",
+            plain_code: "",
+            code_hint: "CF-****-3N7M",
+            code_sha256: "81ee82d4205f730c90260e6b36e7c4d4f2524701551ecbbf7ea8ac691522bca0",
+            active: true,
+            expires_at: "2026-12-04T23:59:59+07:00",
+            device_id: "*",
+            note: "Paket 1 Hari (Bebas HP)"
+          },
+          {
+            id: "test_exp",
+            plain_code: "",
+            code_hint: "CF-****-0000",
+            code_sha256: "b5f31715687b853f2f97cbcc2181635ba8336e8a549b68a1bbd195bdb5bda70e",
+            active: true,
+            expires_at: "2024-01-01T00:00:00+07:00",
+            device_id: "*",
+            note: "Contoh Uji Kode Expired"
+          }
+        ];
+      }
+
+      let records = loadRecords();
+      let selectedDuration = "7d";
+
+      function loadRecords() {
+        try {
+          const saved = localStorage.getItem(STORAGE_RECORDS_KEY);
+          if (saved) {
+            const parsed = JSON.parse(saved);
+            if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+          }
+        } catch (_) {}
+        const init = defaultStarterRecords();
+        localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(init));
+        return init;
+      }
+
+      function persistRecords() {
+        localStorage.setItem(STORAGE_RECORDS_KEY, JSON.stringify(records));
+        renderAll();
+      }
+
+      function showBanner(text, kind) {
+        const el = document.getElementById("statusBanner");
+        el.textContent = text;
+        el.className = "status-banner show " + (kind || "ok");
+      }
+
+      function generateRandomCode() {
+        const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+        const seg = (n) => {
+          const arr = new Uint8Array(n);
+          crypto.getRandomValues(arr);
+          return Array.from(arr).map(b => chars[b % chars.length]).join("");
+        };
+        return "CF-" + seg(4) + "-" + seg(4) + "-" + seg(4);
+      }
+
+      function toIsoWithOffset(dateObj) {
+        const pad = (n) => String(Math.floor(Math.abs(n))).padStart(2, "0");
+        const tzo = -dateObj.getTimezoneOffset();
+        const sign = tzo >= 0 ? "+" : "-";
+        return dateObj.getFullYear() + "-" +
+          pad(dateObj.getMonth() + 1) + "-" +
+          pad(dateObj.getDate()) + "T" +
+          pad(dateObj.getHours()) + ":" +
+          pad(dateObj.getMinutes()) + ":" +
+          pad(dateObj.getSeconds()) +
+          sign + pad(tzo / 60) + ":" + pad(tzo % 60);
+      }
+
+      function computeExpiresIsoFromChoice(dur) {
+        const now = Date.now();
+        if (dur === "perm") return null;
+        if (dur === "custom") {
+          const val = document.getElementById("inpCustomExp").value;
+          if (!val) throw new Error("Pilih tanggal & jam berakhir terlebih dahulu.");
+          return toIsoWithOffset(new Date(val));
+        }
+        const mapMs = {
+          "1h": 3600 * 1000,
+          "6h": 6 * 3600 * 1000,
+          "1d": 24 * 3600 * 1000,
+          "3d": 3 * 24 * 3600 * 1000,
+          "7d": 7 * 24 * 3600 * 1000,
+          "30d": 30 * 24 * 3600 * 1000
+        };
+        return toIsoWithOffset(new Date(now + (mapMs[dur] || mapMs["7d"])));
+      }
+
+      function buildExportJsonObject() {
+        return {
+          version: 1,
+          updated_at: toIsoWithOffset(new Date()),
+          codes: records.map(r => {
+            const devRaw = String(r.device_id || "*").trim().toUpperCase();
+            const entry = {
+              id: r.id,
+              code_hint: r.code_hint || maskCodeHint(r.plain_code || ""),
+              code_sha256: r.code_sha256,
+              active: Boolean(r.active),
+              expires_at: r.expires_at || null,
+              device_id: devRaw === "*" || devRaw === "" ? "*" : undefined,
+              device_sha256: devRaw !== "*" && devRaw !== "" ? computeDeviceHash(devRaw) : undefined,
+              note: r.note || ""
+            };
+            Object.keys(entry).forEach(k => entry[k] === undefined && delete entry[k]);
+            return entry;
+          })
+        };
+      }
+
+      function formatRemaining(expIso) {
+        if (!expIso) return { expired: false, label: "Permanen", sub: "Tanpa batas waktu" };
+        const expMs = Date.parse(expIso);
+        if (isNaN(expMs)) return { expired: false, label: expIso, sub: "" };
+        const diff = expMs - Date.now();
+        const fmt = new Date(expMs).toLocaleString("id-ID", {
+          day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
+        });
+        if (diff <= 0) {
+          return { expired: true, label: fmt, sub: "Sudah lewat batas waktu" };
+        }
+        const hours = Math.floor(diff / 3600000);
+        const days = Math.floor(hours / 24);
+        const remH = hours % 24;
+        const mins = Math.floor((diff % 3600000) / 60000);
+        const sub = days > 0 ? ("Sisa " + days + " hari " + remH + " jam") : ("Sisa " + hours + " jam " + mins + " mnt");
+        return { expired: false, label: fmt, sub: sub };
+      }
+
+      function renderAll() {
+        const q = document.getElementById("inpSearch").value.trim().toLowerCase();
+        const tbody = document.getElementById("codesTableBody");
+        tbody.innerHTML = "";
+
+        let cActive = 0, cExpired = 0, cDisabled = 0;
+
+        records.forEach((rec, idx) => {
+          const rem = formatRemaining(rec.expires_at);
+          if (!rec.active) cDisabled++;
+          else if (rem.expired) cExpired++;
+          else cActive++;
+
+          const dispCode = rec.plain_code || rec.code_hint || rec.id;
+          if (q && !dispCode.toLowerCase().includes(q) && !String(rec.note || "").toLowerCase().includes(q)) {
+            return;
+          }
+
+          const tr = document.createElement("tr");
+
+          const tdCode = document.createElement("td");
+          const chip = document.createElement("span");
+          chip.className = "code-chip";
+          chip.textContent = dispCode;
+          tdCode.appendChild(chip);
+          if (rec.plain_code) {
+            const copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "btn btn-secondary btn-sm";
+            copyBtn.style.marginLeft = "6px";
+            copyBtn.textContent = "Salin";
+            copyBtn.onclick = () => {
+              navigator.clipboard.writeText(rec.plain_code);
+              showBanner("Kode " + rec.plain_code + " disalin.", "ok");
+            };
+            tdCode.appendChild(copyBtn);
+          }
+
+          const tdStatus = document.createElement("td");
+          const badge = document.createElement("span");
+          if (!rec.active) {
+            badge.className = "badge badge-disabled";
+            badge.textContent = "NONAKTIF";
+          } else if (rem.expired) {
+            badge.className = "badge badge-expired";
+            badge.textContent = "EXPIRED";
+          } else {
+            badge.className = "badge badge-active";
+            badge.textContent = "AKTIF";
+          }
+          tdStatus.appendChild(badge);
+
+          const tdExp = document.createElement("td");
+          const expMain = document.createElement("div");
+          expMain.style.fontWeight = "600";
+          expMain.textContent = rem.label;
+          const expSub = document.createElement("div");
+          expSub.style.fontSize = "11.5px";
+          expSub.style.color = rem.expired ? "var(--red)" : "var(--muted)";
+          expSub.textContent = rem.sub;
+          tdExp.appendChild(expMain);
+          tdExp.appendChild(expSub);
+
+          const tdDev = document.createElement("td");
+          tdDev.style.fontFamily = "var(--font-mono)";
+          tdDev.style.fontSize = "12.5px";
+          tdDev.textContent = (!rec.device_id || rec.device_id === "*") ? "Bebas HP (*)" : rec.device_id;
+
+          const tdNote = document.createElement("td");
+          tdNote.textContent = rec.note || "-";
+
+          const tdAct = document.createElement("td");
+          const actWrap = document.createElement("div");
+          actWrap.className = "actions-cell";
+
+          const btnPlus7 = document.createElement("button");
+          btnPlus7.type = "button";
+          btnPlus7.className = "btn btn-secondary btn-sm";
+          btnPlus7.textContent = "+7 Hari";
+          btnPlus7.onclick = () => {
+            const base = (rec.expires_at && Date.parse(rec.expires_at) > Date.now()) ? Date.parse(rec.expires_at) : Date.now();
+            records[idx].expires_at = toIsoWithOffset(new Date(base + 7 * 86400000));
+            records[idx].active = true;
+            persistRecords();
+            showBanner("Masa aktif diperpanjang +7 hari. Klik 'Simpan & Push ke GitHub' untuk menerapkan online.", "ok");
+          };
+
+          const btnExpireNow = document.createElement("button");
+          btnExpireNow.type = "button";
+          btnExpireNow.className = "btn btn-secondary btn-sm";
+          btnExpireNow.textContent = "Set Expired";
+          btnExpireNow.onclick = () => {
+            records[idx].expires_at = toIsoWithOffset(new Date(Date.now() - 60000));
+            persistRecords();
+            showBanner("Kode diset menjadi Expired. Klik 'Simpan & Push ke GitHub' untuk menerapkan online.", "warn");
+          };
+
+          const btnToggle = document.createElement("button");
+          btnToggle.type = "button";
+          btnToggle.className = "btn btn-secondary btn-sm";
+          btnToggle.textContent = rec.active ? "Nonaktifkan" : "Aktifkan";
+          btnToggle.onclick = () => {
+            records[idx].active = !records[idx].active;
+            persistRecords();
+          };
+
+          const btnDel = document.createElement("button");
+          btnDel.type = "button";
+          btnDel.className = "btn btn-danger-soft btn-sm";
+          btnDel.textContent = "Hapus";
+          btnDel.onclick = () => {
+            records.splice(idx, 1);
+            persistRecords();
+          };
+
+          actWrap.append(btnPlus7, btnExpireNow, btnToggle, btnDel);
+          tdAct.appendChild(actWrap);
+
+          tr.append(tdCode, tdStatus, tdExp, tdDev, tdNote, tdAct);
+          tbody.appendChild(tr);
+        });
+
+        document.getElementById("statTotal").textContent = String(records.length);
+        document.getElementById("statActive").textContent = String(cActive);
+        document.getElementById("statExpired").textContent = String(cExpired);
+        document.getElementById("statDisabled").textContent = String(cDisabled);
+      }
+
+      // GitHub Sync Logic
+      function readGhConfigFromInputs() {
+        return {
+          owner: document.getElementById("ghOwner").value.trim(),
+          repo: document.getElementById("ghRepo").value.trim(),
+          branch: document.getElementById("ghBranch").value.trim() || "main",
+          path: document.getElementById("ghPath").value.trim().replace(/^\/+/, "") || "codes.json",
+          token: document.getElementById("ghToken").value.trim()
+        };
+      }
+
+      function updateApkHintPreview() {
+        const cfg = readGhConfigFromInputs();
+        const box = document.getElementById("apkConfigPreview");
+        if (!cfg.owner || !cfg.repo) {
+          box.innerHTML = "Isi <b>Username</b> & <b>Repository</b> di atas untuk melihat konfigurasi <code>github-config.properties</code> pada APK Cefla.";
+          return;
+        }
+        box.innerHTML =
+          "<b>Siap disambungkan ke APK Cefla:</b> jalankan <code>sambungkan_github.bat</code> atau isi di <code>github-config.properties</code>:<br>" +
+          "<code>GITHUB_OWNER=" + cfg.owner + "</code> &nbsp;|&nbsp; " +
+          "<code>GITHUB_REPO=" + cfg.repo + "</code> &nbsp;|&nbsp; " +
+          "<code>GITHUB_BRANCH=" + cfg.branch + "</code> &nbsp;|&nbsp; " +
+          "<code>GITHUB_PATH=" + cfg.path + "</code>";
+      }
+
+      function loadGhConfig() {
+        try {
+          const raw = localStorage.getItem(STORAGE_GH_CFG_KEY);
+          if (!raw) return;
+          const cfg = JSON.parse(raw);
+          document.getElementById("ghOwner").value = cfg.owner || "";
+          document.getElementById("ghRepo").value = cfg.repo || "";
+          document.getElementById("ghBranch").value = cfg.branch || "main";
+          document.getElementById("ghPath").value = cfg.path || "codes.json";
+          document.getElementById("ghToken").value = cfg.token || "";
+          updateApkHintPreview();
+        } catch (_) {}
+      }
+
+      async function pushToGitHub() {
+        const cfg = readGhConfigFromInputs();
+        if (!cfg.owner || !cfg.repo || !cfg.token) {
+          showBanner("Lengkapi Username GitHub, Nama Repository, dan Personal Access Token terlebih dahulu.", "err");
+          return;
+        }
+        localStorage.setItem(STORAGE_GH_CFG_KEY, JSON.stringify(cfg));
+        updateApkHintPreview();
+
+        const btn = document.getElementById("btnPushGh");
+        btn.disabled = true;
+        btn.textContent = "Menyimpan ke GitHub...";
+
+        try {
+          const apiBase = "https://api.github.com/repos/" + encodeURIComponent(cfg.owner) + "/" + encodeURIComponent(cfg.repo) + "/contents/" + cfg.path;
+          const headers = {
+            "Accept": "application/vnd.github+json",
+            "Authorization": "Bearer " + cfg.token
+          };
+
+          let existingSha = null;
+          const getRes = await fetch(apiBase + "?ref=" + encodeURIComponent(cfg.branch), { headers });
+          if (getRes.ok) {
+            const meta = await getRes.json();
+            existingSha = meta.sha || null;
+          }
+
+          const jsonText = JSON.stringify(buildExportJsonObject(), null, 2) + "\n";
+          const b64Content = btoa(unescape(encodeURIComponent(jsonText)));
+
+          const bodyObj = {
+            message: "Update daftar kode Cefla (" + new Date().toISOString() + ")",
+            content: b64Content,
+            branch: cfg.branch
+          };
+          if (existingSha) bodyObj.sha = existingSha;
+
+          const putRes = await fetch(apiBase, {
+            method: "PUT",
+            headers: Object.assign({ "Content-Type": "application/json" }, headers),
+            body: JSON.stringify(bodyObj)
+          });
+
+          if (!putRes.ok) {
+            const errTxt = await putRes.text();
+            throw new Error("GitHub HTTP " + putRes.status + ": " + errTxt.slice(0, 180));
+          }
+
+          showBanner("Berhasil! File " + cfg.path + " telah diperbarui di GitHub (" + cfg.owner + "/" + cfg.repo + ") dan aktif detik ini juga.", "ok");
+        } catch (err) {
+          showBanner("Gagal push ke GitHub: " + err.message, "err");
+        } finally {
+          btn.disabled = false;
+          btn.textContent = "Simpan & Push ke GitHub";
+        }
+      }
+
+      async function pullFromGitHub() {
+        const cfg = readGhConfigFromInputs();
+        if (!cfg.owner || !cfg.repo) {
+          showBanner("Isi Username GitHub dan Nama Repository terlebih dahulu.", "err");
+          return;
+        }
+        const headers = { "Accept": "application/vnd.github.raw+json" };
+        if (cfg.token) headers["Authorization"] = "Bearer " + cfg.token;
+
+        try {
+          const url = "https://api.github.com/repos/" + encodeURIComponent(cfg.owner) + "/" + encodeURIComponent(cfg.repo) + "/contents/" + cfg.path + "?ref=" + encodeURIComponent(cfg.branch) + "&_cb=" + Date.now();
+          const res = await fetch(url, { headers, cache: "no-store" });
+          if (!res.ok) throw new Error("HTTP " + res.status);
+          const data = await res.json();
+          mergeImportedJson(data);
+          showBanner("Berhasil menarik " + records.length + " kode dari GitHub.", "ok");
+        } catch (err) {
+          showBanner("Gagal menarik data dari GitHub: " + err.message, "err");
+        }
+      }
+
+      function mergeImportedJson(data) {
+        const arr = Array.isArray(data) ? data : (data && Array.isArray(data.codes) ? data.codes : null);
+        if (!arr) throw new Error("Format JSON tidak memiliki array 'codes'.");
+
+        const prevBySha = new Map();
+        records.forEach(r => {
+          if (r.code_sha256 && r.plain_code) prevBySha.set(r.code_sha256, { plain: r.plain_code, dev: r.device_id });
+        });
+
+        records = arr.map((item, i) => {
+          const plain = item.code ? normalizeCode(item.code) : (prevBySha.get(item.code_sha256)?.plain || "");
+          const sha = item.code_sha256 || (plain ? computeCodeHash(plain) : "");
+          return {
+            id: item.id || ("code_" + (i + 1)),
+            plain_code: plain,
+            code_hint: item.code_hint || (plain ? maskCodeHint(plain) : "HASHED-CODE"),
+            code_sha256: sha,
+            active: item.active !== false,
+            expires_at: item.expires_at || null,
+            device_id: item.device_id || (prevBySha.get(sha)?.dev) || (item.device_sha256 ? "LOCKED-HASH" : "*"),
+            note: item.note || ""
+          };
+        });
+        persistRecords();
+      }
+
+      // Wire UI Events
+      document.getElementById("inpCode").value = generateRandomCode();
+
+      document.getElementById("btnGenRandom").onclick = () => {
+        document.getElementById("inpCode").value = generateRandomCode();
+      };
+
+      document.getElementById("durationPills").onclick = (ev) => {
+        const btn = ev.target.closest(".pill-choice");
+        if (!btn) return;
+        document.querySelectorAll(".pill-choice").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        selectedDuration = btn.dataset.dur;
+        document.getElementById("customDateWrap").style.display = selectedDuration === "custom" ? "block" : "none";
+      };
+
+      document.getElementById("selDeviceMode").onchange = (ev) => {
+        document.getElementById("deviceIdWrap").style.display = ev.target.value === "lock" ? "block" : "none";
+      };
+
+      document.getElementById("createCodeForm").onsubmit = (ev) => {
+        ev.preventDefault();
+        try {
+          const code = normalizeCode(document.getElementById("inpCode").value);
+          if (code.length < 3) throw new Error("Kode minimal 3 karakter.");
+          const sha = computeCodeHash(code);
+          if (records.some(r => r.code_sha256 === sha)) {
+            throw new Error("Kode tersebut sudah ada di dalam daftar.");
+          }
+
+          const expIso = computeExpiresIsoFromChoice(selectedDuration);
+          const devMode = document.getElementById("selDeviceMode").value;
+          const devId = devMode === "lock"
+            ? String(document.getElementById("inpDeviceId").value || "").trim().toUpperCase()
+            : "*";
+          if (devMode === "lock" && devId.length < 4) {
+            throw new Error("Masukkan ID Perangkat (contoh: CF-ABCD-1234).");
+          }
+
+          records.unshift({
+            id: "cf_" + Date.now().toString(36),
+            plain_code: code,
+            code_hint: maskCodeHint(code),
+            code_sha256: sha,
+            active: true,
+            expires_at: expIso,
+            device_id: devId,
+            note: document.getElementById("inpNote").value.trim()
+          });
+
+          persistRecords();
+          document.getElementById("inpCode").value = generateRandomCode();
+          document.getElementById("inpNote").value = "";
+          showBanner("Kode " + code + " berhasil dibuat. Klik 'Simpan & Push ke GitHub' untuk mengaktifkan di server.", "ok");
+        } catch (err) {
+          showBanner(err.message, "err");
+        }
+      };
+
+      document.getElementById("btnSaveGhCfg").onclick = () => {
+        const cfg = readGhConfigFromInputs();
+        localStorage.setItem(STORAGE_GH_CFG_KEY, JSON.stringify(cfg));
+        updateApkHintPreview();
+        showBanner("Konfigurasi GitHub disimpan di browser ini.", "ok");
+      };
+
+      ["ghOwner", "ghRepo", "ghBranch", "ghPath"].forEach(id => {
+        document.getElementById(id).addEventListener("input", updateApkHintPreview);
+      });
+
+      document.getElementById("btnPushGh").onclick = pushToGitHub;
+      document.getElementById("btnPullGh").onclick = pullFromGitHub;
+
+      document.getElementById("btnDownloadJson").onclick = () => {
+        const blob = new Blob([JSON.stringify(buildExportJsonObject(), null, 2) + "\n"], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "codes.json";
+        a.click();
+        URL.revokeObjectURL(a.href);
+        showBanner("File codes.json berhasil diunduh.", "ok");
+      };
+
+      document.getElementById("fileImportJson").onchange = (ev) => {
+        const file = ev.target.files && ev.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            mergeImportedJson(JSON.parse(String(reader.result)));
+            showBanner("Data codes.json berhasil diimpor.", "ok");
+          } catch (err) {
+            showBanner("Gagal membaca JSON: " + err.message, "err");
+          }
+        };
+        reader.readAsText(file);
+      };
+
+      document.getElementById("inpSearch").oninput = renderAll;
+
+      loadGhConfig();
+      updateApkHintPreview();
+      renderAll();
+      // Auto-sync latest hashed list from GitHub on open
+      pullFromGitHub().catch(() => {});
+    })();
+  </script>
+</body>
+</html>
+

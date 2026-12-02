@@ -1,0 +1,51 @@
+{
+  "version": 1,
+  "updated_at": "2026-12-02T17:18:00+07:00",
+  "codes": [
+    {
+      "id": "master_01",
+      "code_hint": "CF-****-8W5R",
+      "code_sha256": "a79eb77a5314bdb0079a1a07a65e3e54add7c81ef61a92292721a4c8d701888e",
+      "active": true,
+      "expires_at": null,
+      "device_id": "*",
+      "note": "Kode Master Permanen (Admin)"
+    },
+    {
+      "id": "pkg_30d",
+      "code_hint": "CF-****-2L9Q",
+      "code_sha256": "4927f3ee46c70551fbea5e612b0f5cde538de77d3f721fe9af44a8dd974ac724",
+      "active": true,
+      "expires_at": "2027-01-01T23:59:59+07:00",
+      "device_id": "*",
+      "note": "Paket 30 Hari (Bebas HP)"
+    },
+    {
+      "id": "pkg_7d",
+      "code_hint": "CF-****-4Y8Z",
+      "code_sha256": "ae6ffec7f5f5fd3613fa1660395f9770d16608a3f9851263e00efe1aa3108b4b",
+      "active": true,
+      "expires_at": "2026-12-10T23:59:59+07:00",
+      "device_id": "*",
+      "note": "Paket 7 Hari (Bebas HP)"
+    },
+    {
+      "id": "pkg_1d",
+      "code_hint": "CF-****-3N7M",
+      "code_sha256": "81ee82d4205f730c90260e6b36e7c4d4f2524701551ecbbf7ea8ac691522bca0",
+      "active": true,
+      "expires_at": "2026-12-04T23:59:59+07:00",
+      "device_id": "*",
+      "note": "Paket 1 Hari (Bebas HP)"
+    },
+    {
+      "id": "test_exp",
+      "code_hint": "CF-****-0000",
+      "code_sha256": "b5f31715687b853f2f97cbcc2181635ba8336e8a549b68a1bbd195bdb5bda70e",
+      "active": true,
+      "expires_at": "2024-01-01T00:00:00+07:00",
+      "device_id": "*",
+      "note": "Contoh Uji Kode Expired"
+    }
+  ]
+}
