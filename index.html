@@ -372,6 +372,22 @@
       border-color: rgba(217, 45, 32, 0.2);
     }
 
+    .btn-amber {
+      background: var(--amber-soft);
+      color: var(--amber);
+      border-color: rgba(180, 83, 9, 0.22);
+    }
+
+    .btn-green {
+      background: var(--green-soft);
+      color: var(--green);
+      border-color: rgba(14, 159, 110, 0.24);
+    }
+
+    .btn-toggle-state {
+      min-width: 68px;
+    }
+
     .btn-top {
       height: 32px;
       padding: 0 10px;
@@ -392,7 +408,7 @@
 
     table {
       width: 100%;
-      min-width: 650px;
+      min-width: 700px;
       table-layout: fixed;
       border-collapse: collapse;
     }
@@ -430,10 +446,10 @@
       overflow: hidden;
     }
 
-    .col-key { width: 34%; }
-    .col-exp { width: 27%; }
-    .col-dev { width: 19%; }
-    .col-act { width: 20%; }
+    .col-key { width: 31%; }
+    .col-exp { width: 24%; }
+    .col-dev { width: 18%; }
+    .col-act { width: 27%; }
 
     .key-cell {
       display: flex;
@@ -472,6 +488,7 @@
 
     .pill-ok { background: var(--green-soft); color: var(--green); }
     .pill-once { background: var(--amber-soft); color: var(--amber); }
+    .pill-susp { background: var(--amber-soft); color: var(--amber); }
     .pill-exp { background: var(--red-soft); color: var(--red); }
     .pill-lock { background: var(--blue-soft); color: var(--blue); }
     .pill-free { background: var(--alt); color: var(--muted); }
@@ -911,10 +928,33 @@
         return day + " " + mon + " " + yr + ", " + hh + ":" + mm;
       }
 
+      function formatDurationShort(diffSec) {
+        const totalMins = Math.max(1, Math.ceil(diffSec / 60));
+        const days = Math.floor(totalMins / 1440);
+        const hours = Math.floor((totalMins % 1440) / 60);
+        const mins = totalMins % 60;
+        if (days > 0) return days + "h " + hours + "j";
+        if (hours > 0) return hours + "j " + mins + "m";
+        return mins + " menit";
+      }
+
       function describeExpiry(rec) {
+        const s = Number(rec.s || 0);
         const o = Number(rec.o || 0);
         const e = Number(rec.e || 0);
         const nowSec = Math.floor(Date.now() / 1000);
+
+        if (s === 1) {
+          const pr = Number(rec.pr || 0);
+          const subText = pr > 0
+            ? ("Sisa " + formatDurationShort(pr) + " (dijeda)")
+            : (o === 1 ? "Sekali Pakai (dijeda)" : "Permanen (dijeda)");
+          return {
+            cls: "pill-susp",
+            badge: "Disuspend",
+            sub: subText
+          };
+        }
 
         if (o === 2) {
           return {
@@ -945,21 +985,9 @@
             sub: "Habis " + formatDateTimeShort(e)
           };
         }
-        const totalMins = Math.max(1, Math.ceil(diff / 60));
-        const days = Math.floor(totalMins / 1440);
-        const hours = Math.floor((totalMins % 1440) / 60);
-        const mins = totalMins % 60;
-        let rem = "";
-        if (days > 0) {
-          rem = days + "h " + hours + "j";
-        } else if (hours > 0) {
-          rem = hours + "j " + mins + "m";
-        } else {
-          rem = mins + " menit";
-        }
         return {
           cls: "pill-ok",
-          badge: "Aktif • " + rem,
+          badge: "Aktif • " + formatDurationShort(diff),
           sub: "s/d " + formatDateTimeShort(e)
         };
       }
@@ -1140,11 +1168,61 @@
             ? ("ID HP: #" + (rec.t || "LOCK"))
             : "Belum ada HP";
 
-          // Col 4: Aksi (Reset + Hapus tetap di posisi tetap agar tidak geser)
+          // Col 4: Aksi (Suspend/Hidupkan + Reset + Hapus tetap di posisi tetap agar tidak geser)
           const tdAct = document.createElement("td");
           tdAct.className = "col-act";
           const actWrap = document.createElement("div");
           actWrap.className = "act-group";
+
+          const isSuspended = Number(rec.s || 0) === 1;
+          const nowCheckSec = Math.floor(Date.now() / 1000);
+          const isNaturallyExpired = !isSuspended && (
+            Number(rec.o || 0) === 2 ||
+            (Number(rec.e || 0) > 0 && Number(rec.e) <= nowCheckSec)
+          );
+
+          const btnToggle = document.createElement("button");
+          btnToggle.type = "button";
+          btnToggle.className = "btn btn-xs btn-toggle-state " + (isSuspended ? "btn-green" : "btn-amber");
+          btnToggle.textContent = isSuspended ? "Hidupkan" : "Suspend";
+          btnToggle.disabled = isNaturallyExpired;
+          btnToggle.onclick = async () => {
+            btnToggle.disabled = true;
+            setBadge(isSuspended ? "Menghidupkan..." : "Menyuspend...", "busy");
+            try {
+              const latest = await fetchCloudDoc(true);
+              const target = latest[h];
+              if (target) {
+                const nowSec = Math.floor(Date.now() / 1000);
+                if (Number(target.s || 0) === 1) {
+                  const prevE = Number(target.pe || 0);
+                  const pausedRem = Number(target.pr || 0);
+                  if (prevE === 0 && pausedRem === 0) {
+                    target.e = 0;
+                  } else if (pausedRem > 0) {
+                    target.e = Math.max(prevE, nowSec + pausedRem);
+                  } else {
+                    target.e = prevE > nowSec ? prevE : (nowSec + 86400);
+                  }
+                  delete target.s;
+                  delete target.pe;
+                  delete target.pr;
+                } else {
+                  const curE = Number(target.e || 0);
+                  target.s = 1;
+                  target.pe = curE;
+                  target.pr = curE > nowSec ? Math.max(60, curE - nowSec) : 0;
+                  target.e = 1;
+                }
+              }
+              await pushCloudDoc(latest);
+              renderTable();
+              setBadge(isSuspended ? "✓ Key dihidupkan" : "✓ Key disuspend", "ok", 1800);
+            } catch (_) {
+              setBadge("Gagal ubah status", "err");
+              btnToggle.disabled = false;
+            }
+          };
 
           const canReset = isLocked || Number(rec.o || 0) === 2;
           const btnReset = document.createElement("button");
@@ -1192,7 +1270,7 @@
             }
           };
 
-          actWrap.append(btnReset, btnDel);
+          actWrap.append(btnToggle, btnReset, btnDel);
           tdAct.appendChild(actWrap);
 
           tr.append(tdKey, tdExp, tdDev, tdAct);
