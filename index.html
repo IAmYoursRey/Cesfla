@@ -1417,7 +1417,11 @@
           const emptyDiv = document.createElement("div");
           emptyDiv.className = "mode-note";
           emptyDiv.style.justifyContent = "center";
-          emptyDiv.textContent = "Belum ada grup chat. Buat grup di atas lalu masukkan No. Device yang diizinkan berkomunikasi.";
+          emptyDiv.style.whiteSpace = "normal";
+          emptyDiv.style.height = "auto";
+          emptyDiv.style.padding = "10px 12px";
+          emptyDiv.style.textAlign = "center";
+          emptyDiv.textContent = "Belum ada grup chat. Buat grup di atas lalu tambahkan No. Device yang diizinkan.";
           container.appendChild(emptyDiv);
           return;
         }
