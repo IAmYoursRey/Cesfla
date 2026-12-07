@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Update Resmi Cefla</title>
+  <style>
+    :root {
+      --bg: #F5F6F8;
+      --surface: #FFFFFF;
+      --border: #E2E6EC;
+      --ink: #111317;
+      --muted: #5F6875;
+      --blue: #1456F0;
+      --blue-hover: #0F46CC;
+      --green: #0E9F6E;
+      --green-soft: #E7F7F1;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      -webkit-font-smoothing: antialiased;
+    }
+    .card {
+      width: 100%;
+      max-width: 360px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px 20px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .logo {
+      width: 42px;
+      height: 42px;
+      margin: 0 auto;
+      border-radius: 11px;
+      background: var(--ink);
+      color: #FFFFFF;
+      font-weight: 700;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .badge {
+      align-self: center;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: var(--green-soft);
+      color: var(--green);
+      font-size: 11.5px;
+      font-weight: 700;
+    }
+    h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+    }
+    p {
+      margin: 0;
+      font-size: 13px;
+      line-height: 1.45;
+      color: var(--muted);
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: 9px;
+      background: var(--blue);
+      color: #FFFFFF;
+      text-decoration: none;
+      font-size: 13.5px;
+      font-weight: 700;
+      margin-top: 4px;
+    }
+    .btn:hover { background: var(--blue-hover); }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">C</div>
+    <span class="badge" id="verBadge">✓ Paket Rilis Resmi</span>
+    <h1>Update Otomatis Cefla</h1>
+    <p id="statusMsg">Mengunduh paket pembaruan resmi terbaru secara otomatis. Setelah selesai diunduh, buka file untuk menimpa tanpa menghapus key.</p>
+    <a class="btn" id="dlBtn" href="../apk/Cefla-latest.apk?v=28">Unduh &amp; Pasang Sekarang</a>
+  </div>
+  <script>
+    (async function () {
+      let targetUrl = "../apk/Cefla-latest.apk?v=" + Date.now();
+      try {
+        const r = await fetch("../apk/version.json?_t=" + Date.now(), { cache: "no-store" });
+        if (r.ok) {
+          const j = await r.json();
+          if (j && j.apkUrl) targetUrl = j.apkUrl;
+          if (j && j.versionName) {
+            document.getElementById("verBadge").textContent = "✓ Resmi v" + j.versionName;
+          }
+        }
+      } catch (_) {}
+      const btn = document.getElementById("dlBtn");
+      btn.href = targetUrl;
+      setTimeout(function () {
+        window.location.href = targetUrl;
+      }, 350);
+    })();
+  </script>
+</body>
+</html>
