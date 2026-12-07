@@ -672,6 +672,40 @@
       font-family: var(--mono);
     }
 
+    .admin-name-editor {
+      flex: 1 1 100%;
+      width: 100%;
+      margin-top: 2px;
+      padding-top: 7px;
+      border-top: 1px dashed var(--border);
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
+    .admin-name-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      white-space: nowrap;
+    }
+
+    .admin-name-input {
+      flex: 1 1 190px;
+      min-width: 140px;
+      height: 31px !important;
+      font-size: 12px !important;
+      padding: 0 9px !important;
+    }
+
+    .row-chat-panel-alias {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+    }
+
     .chat-log-panel {
       background: var(--surface);
       border: 1px solid var(--border);
@@ -1024,7 +1058,31 @@
 
       const FORBIDDEN_MEDIA_RE = /(?:data\s*:\s*(?:image|video|audio|application)\/|;base64,|<img\b|!\[[^\]]*\]\(|(?:content|file|blob):\/\/|\.(?:jpg|jpeg|png|gif|webp|bmp|svg|mp4|mov|mkv|avi|mp3|wav|m4a|pdf)(?:\?|\b))/i;
       const MAX_CHAT_MSG_CHARS = 500;
+      const MAX_ADMIN_NAME_CHARS = 32;
       const MAX_CHAT_MSGS_PER_GROUP = 80;
+
+      function sanitizeAdminDisplayName(raw) {
+        const cleaned = String(raw || "")
+          .replace(/[\r\n\t]+/g, " ")
+          .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+          .replace(/ {2,}/g, " ")
+          .trim();
+        if (!cleaned) return "";
+        if (FORBIDDEN_MEDIA_RE.test(cleaned)) {
+          throw new Error("Nama tampilan Admin hanya boleh teks biasa");
+        }
+        return cleaned.length > MAX_ADMIN_NAME_CHARS
+          ? cleaned.slice(0, MAX_ADMIN_NAME_CHARS).trim()
+          : cleaned;
+      }
+
+      function sanitizeAdminDisplayNameSafe(raw) {
+        try {
+          return sanitizeAdminDisplayName(raw);
+        } catch (_) {
+          return "";
+        }
+      }
 
       function sanitizePlainTextChatMsg(raw) {
         const cleaned = String(raw || "")
@@ -1048,11 +1106,16 @@
           return { v: 1, rev: Date.now(), groups: {} };
         }
         const groups = (rawChat.groups && typeof rawChat.groups === "object") ? rawChat.groups : {};
-        return {
+        const doc = {
           v: 1,
           rev: Number(rawChat.rev || Date.now()),
           groups: groups
         };
+        const topPanelNm = sanitizeAdminDisplayNameSafe(rawChat.panelName || "");
+        if (topPanelNm) {
+          doc.panelName = topPanelNm;
+        }
+        return doc;
       }
 
       function generateRandomKey() {
@@ -1653,12 +1716,18 @@
 
               const isAdm = Number(mVal.adm || 0) === 1 || mVal.adm === true;
               const canSend = isAdm || (mVal.send === undefined ? true : (Number(mVal.send) === 1 || mVal.send === true));
+              const currentAdminAlias = isAdm ? sanitizeAdminDisplayNameSafe(mVal.nm || "") : "";
 
               if (isAdm) {
                 const admPill = document.createElement("span");
                 admPill.className = "pill pill-lock";
                 admPill.textContent = "Admin Grup";
                 idWrap.appendChild(admPill);
+
+                const dispPill = document.createElement("span");
+                dispPill.className = "pill " + (currentAdminAlias ? "pill-ok" : "pill-free");
+                dispPill.textContent = "Tampil: " + (currentAdminAlias || ("#" + tagDisp));
+                idWrap.appendChild(dispPill);
               }
 
               const matchedKeyName = (mVal.d && keyHintByHash[String(mVal.d).toLowerCase()]) || keyHintByTag[tagDisp] || "";
@@ -1699,7 +1768,11 @@
                   if (!targetM) return false;
                   const nextAdm = isAdm ? 0 : 1;
                   targetM.adm = nextAdm;
-                  if (nextAdm === 1) targetM.send = 1;
+                  if (nextAdm === 1) {
+                    targetM.send = 1;
+                  } else {
+                    delete targetM.nm;
+                  }
                   return true;
                 });
               };
@@ -1720,6 +1793,78 @@
 
               mActs.append(btnToggleSend, btnToggleAdm, btnKick);
               mRow.append(idWrap, mActs);
+
+              if (isAdm) {
+                const nameEditor = document.createElement("div");
+                nameEditor.className = "admin-name-editor";
+
+                const nameLbl = document.createElement("span");
+                nameLbl.className = "admin-name-label";
+                nameLbl.textContent = "Nama Tampil Admin:";
+
+                const inpAdmName = document.createElement("input");
+                inpAdmName.type = "text";
+                inpAdmName.className = "admin-name-input";
+                inpAdmName.maxLength = MAX_ADMIN_NAME_CHARS;
+                inpAdmName.value = currentAdminAlias;
+                inpAdmName.placeholder = "Nama custom yg ingin ditampilkan di chat (kosong = #" + tagDisp + ")...";
+
+                const btnSaveAdmName = document.createElement("button");
+                btnSaveAdmName.type = "button";
+                btnSaveAdmName.className = "btn btn-blue btn-xs";
+                btnSaveAdmName.textContent = "Simpan Nama";
+
+                const saveCustomAdminName = (rawCandidate) => {
+                  let cleanAlias = "";
+                  try {
+                    cleanAlias = sanitizeAdminDisplayName(rawCandidate);
+                  } catch (err) {
+                    setBadge(err.message || "Nama tidak valid", "err", 2200);
+                    return;
+                  }
+                  btnSaveAdmName.disabled = true;
+                  const okMsg = cleanAlias
+                    ? ("✓ Nama tampil Admin: " + cleanAlias)
+                    : ("✓ Nama tampil kembali ke #" + tagDisp);
+                  mutateChatServer("Menyimpan nama Admin...", okMsg, (nextChat) => {
+                    const targetM = nextChat.groups[gid] && nextChat.groups[gid].members && nextChat.groups[gid].members[mKey];
+                    if (!targetM) return false;
+                    if (cleanAlias) {
+                      targetM.nm = cleanAlias;
+                    } else {
+                      delete targetM.nm;
+                    }
+                    return true;
+                  }).finally(() => {
+                    btnSaveAdmName.disabled = false;
+                  });
+                };
+
+                btnSaveAdmName.onclick = () => saveCustomAdminName(inpAdmName.value);
+                inpAdmName.addEventListener("keydown", (ev) => {
+                  if (ev.key === "Enter") {
+                    ev.preventDefault();
+                    saveCustomAdminName(inpAdmName.value);
+                  }
+                });
+
+                nameEditor.append(nameLbl, inpAdmName, btnSaveAdmName);
+
+                if (currentAdminAlias) {
+                  const btnResetAdmName = document.createElement("button");
+                  btnResetAdmName.type = "button";
+                  btnResetAdmName.className = "btn btn-gray btn-xs";
+                  btnResetAdmName.textContent = "Reset #" + tagDisp;
+                  btnResetAdmName.onclick = () => {
+                    btnResetAdmName.disabled = true;
+                    saveCustomAdminName("");
+                  };
+                  nameEditor.appendChild(btnResetAdmName);
+                }
+
+                mRow.appendChild(nameEditor);
+              }
+
               memList.appendChild(mRow);
             });
           }
@@ -1761,6 +1906,19 @@
             logHead.append(logTitle, logHeadBtns);
             logPanel.appendChild(logHead);
 
+            const memberByHash = {};
+            const memberByTag = {};
+            memberEntries.forEach(([mk, mv]) => {
+              if (!mv || typeof mv !== "object") return;
+              const mh = String(mv.d || "").trim().toLowerCase();
+              const mt = normDevTag(mv.t || mk.slice(0, 4));
+              if (mh) memberByHash[mh] = mv;
+              if (mt && !memberByTag[mt]) memberByTag[mt] = mv;
+            });
+            const activePanelAlias = sanitizeAdminDisplayNameSafe(
+              grp.panelName || (chatConfig && chatConfig.panelName) || ""
+            );
+
             const logScroll = document.createElement("div");
             logScroll.className = "chat-log-scroll";
 
@@ -1781,8 +1939,28 @@
 
                 const metaEl = document.createElement("div");
                 metaEl.className = "chat-msg-meta";
-                const senderName = (m.d === "panel_admin") ? "Panel Admin" : (m.u || "#USER");
-                const admMark = (m.adm === 1 || m.adm === true) ? " [Admin]" : "";
+                const rawHash = String(m.d || "").trim().toLowerCase();
+                const matchedMem = (rawHash && rawHash !== "panel_admin" && memberByHash[rawHash])
+                  || (!rawHash && m.u && memberByTag[normDevTag(m.u)])
+                  || null;
+                let senderName = "#USER";
+                let isMsgAdmin = (m.adm === 1 || m.adm === true);
+                if (rawHash === "panel_admin") {
+                  const pDisp = activePanelAlias || sanitizeAdminDisplayNameSafe(m.u) || "Panel Admin";
+                  senderName = pDisp + " (Panel)";
+                  isMsgAdmin = true;
+                } else if (matchedMem) {
+                  const memTag = "#" + normDevTag(matchedMem.t || "USER");
+                  const memIsAdm = Number(matchedMem.adm || 0) === 1 || matchedMem.adm === true;
+                  const memCustom = memIsAdm ? sanitizeAdminDisplayNameSafe(matchedMem.nm || "") : "";
+                  senderName = memCustom ? (memCustom + " (" + memTag + ")") : memTag;
+                  isMsgAdmin = memIsAdm;
+                } else if (isMsgAdmin && m.u && !String(m.u).trim().startsWith("#")) {
+                  senderName = sanitizeAdminDisplayNameSafe(m.u) || "#USER";
+                } else {
+                  senderName = "#" + (normDevTag(m.u) || "USER");
+                }
+                const admMark = isMsgAdmin ? " [Admin]" : "";
                 const tsSec = m.ts ? Math.floor(Number(m.ts) / 1000) : 0;
                 const tsStr = tsSec > 0 ? (" • " + formatDateTimeShort(tsSec)) : "";
                 metaEl.textContent = senderName + admMark + tsStr;
@@ -1817,35 +1995,106 @@
             }
             logPanel.appendChild(logScroll);
 
+            // Custom Sender Display Name for Panel Admin
+            const panelAliasRow = document.createElement("div");
+            panelAliasRow.className = "row-chat-panel-alias";
+            const panelAliasLbl = document.createElement("span");
+            panelAliasLbl.className = "admin-name-label";
+            panelAliasLbl.textContent = "Nama Tampil Panel:";
+            const inpPanelName = document.createElement("input");
+            inpPanelName.type = "text";
+            inpPanelName.className = "admin-name-input";
+            inpPanelName.maxLength = MAX_ADMIN_NAME_CHARS;
+            inpPanelName.value = activePanelAlias;
+            inpPanelName.placeholder = "Default: Panel Admin (bebas ubah nama tampilan Panel)...";
+            const btnSavePanelName = document.createElement("button");
+            btnSavePanelName.type = "button";
+            btnSavePanelName.className = "btn btn-gray btn-xs";
+            btnSavePanelName.textContent = "Simpan Nama Panel";
+
+            const savePanelDisplayName = (rawCandidate) => {
+              let cleanPanelNm = "";
+              try {
+                cleanPanelNm = sanitizeAdminDisplayName(rawCandidate);
+              } catch (err) {
+                setBadge(err.message || "Nama Panel tidak valid", "err", 2200);
+                return;
+              }
+              btnSavePanelName.disabled = true;
+              const okMsg = cleanPanelNm
+                ? ("✓ Nama Panel: " + cleanPanelNm)
+                : "✓ Nama Panel kembali ke Panel Admin";
+              mutateChatServer("Menyimpan nama Panel...", okMsg, (nextChat) => {
+                const g = nextChat.groups[gid];
+                if (!g) return false;
+                if (cleanPanelNm) {
+                  g.panelName = cleanPanelNm;
+                } else {
+                  delete g.panelName;
+                }
+                return true;
+              }).finally(() => {
+                btnSavePanelName.disabled = false;
+              });
+            };
+            btnSavePanelName.onclick = () => savePanelDisplayName(inpPanelName.value);
+            inpPanelName.addEventListener("keydown", (ev) => {
+              if (ev.key === "Enter") {
+                ev.preventDefault();
+                savePanelDisplayName(inpPanelName.value);
+              }
+            });
+            panelAliasRow.append(panelAliasLbl, inpPanelName, btnSavePanelName);
+            if (activePanelAlias) {
+              const btnResetPanelName = document.createElement("button");
+              btnResetPanelName.type = "button";
+              btnResetPanelName.className = "btn btn-reset btn-xs";
+              btnResetPanelName.textContent = "Reset Default";
+              btnResetPanelName.onclick = () => {
+                btnResetPanelName.disabled = true;
+                savePanelDisplayName("");
+              };
+              panelAliasRow.appendChild(btnResetPanelName);
+            }
+            logPanel.appendChild(panelAliasRow);
+
             // Send Message from Panel into Group
             const panelSendRow = document.createElement("div");
             panelSendRow.className = "row-chat-panel-send";
             const inpPanelMsg = document.createElement("input");
             inpPanelMsg.type = "text";
             inpPanelMsg.maxLength = MAX_CHAT_MSG_CHARS;
-            inpPanelMsg.placeholder = "Kirim pesan teks dari Panel ke " + (grp.name || "grup") + " (tanpa gambar)...";
+            inpPanelMsg.placeholder = "Kirim pesan teks dari Panel ke " + (grp.name || "grup") + " sebagai '" + (activePanelAlias || "Panel Admin") + "'...";
             const btnPanelSend = document.createElement("button");
             btnPanelSend.type = "button";
             btnPanelSend.className = "btn btn-blue";
             btnPanelSend.textContent = "Kirim Panel";
             const doPanelSend = () => {
               let txt = "";
+              let chosenPanelAlias = "";
               try {
                 txt = sanitizePlainTextChatMsg(inpPanelMsg.value);
+                chosenPanelAlias = sanitizeAdminDisplayName(inpPanelName.value);
               } catch (err) {
                 setBadge(err.message || "Hanya teks", "err", 2200);
                 return;
               }
+              const effectivePanelSender = chosenPanelAlias || "Panel Admin";
               btnPanelSend.disabled = true;
-              mutateChatServer("Mengirim...", "✓ Pesan terkirim", (nextChat) => {
+              mutateChatServer("Mengirim...", "✓ Pesan terkirim sebagai " + effectivePanelSender, (nextChat) => {
                 const g = nextChat.groups[gid];
                 if (!g) return false;
+                if (chosenPanelAlias) {
+                  g.panelName = chosenPanelAlias;
+                } else {
+                  delete g.panelName;
+                }
                 if (!Array.isArray(g.msgs)) g.msgs = [];
                 const nowMs = Date.now();
                 g.msgs.push({
                   id: "m_" + nowMs + "_panel",
                   d: "panel_admin",
-                  u: "Panel Admin",
+                  u: effectivePanelSender,
                   adm: 1,
                   txt: txt,
                   ts: nowMs
