@@ -825,7 +825,10 @@
     <section class="section-card">
       <div class="section-head">
         <span class="section-label">Grup Chat &amp; Kontrol Akses Device</span>
-        <span class="pill pill-lock" id="chatGroupCountPill">0 Grup</span>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span class="section-sub">Teks saja • Sinkron Server &amp; HP Terenkripsi</span>
+          <span class="pill pill-lock" id="chatGroupCountPill">0 Grup</span>
+        </div>
       </div>
       <form class="create-body" id="chatCreateGroupForm">
         <div class="row-chat-create">
@@ -1014,6 +1017,27 @@
 
       function normDevTag(raw) {
         return String(raw || "").trim().replace(/^#+/, "").toUpperCase();
+      }
+
+      const FORBIDDEN_MEDIA_RE = /(?:data\s*:\s*(?:image|video|audio|application)\/|;base64,|<img\b|!\[[^\]]*\]\(|(?:content|file|blob):\/\/|\.(?:jpg|jpeg|png|gif|webp|bmp|svg|mp4|mov|mkv|avi|mp3|wav|m4a|pdf)(?:\?|\b))/i;
+      const MAX_CHAT_MSG_CHARS = 500;
+      const MAX_CHAT_MSGS_PER_GROUP = 80;
+
+      function sanitizePlainTextChatMsg(raw) {
+        const cleaned = String(raw || "")
+          .replace(/\r\n/g, "\n")
+          .replace(/\r/g, "\n")
+          .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
+          .replace(/\n{3,}/g, "\n\n")
+          .trim();
+        if (!cleaned) throw new Error("Pesan tidak boleh kosong");
+        if (FORBIDDEN_MEDIA_RE.test(cleaned)) {
+          throw new Error("Hanya pesan teks saja (tanpa gambar/media)");
+        }
+        if (cleaned.length > MAX_CHAT_MSG_CHARS) {
+          throw new Error("Maksimal " + MAX_CHAT_MSG_CHARS + " karakter");
+        }
+        return cleaned;
       }
 
       function normalizeChatDoc(rawChat) {
@@ -1481,13 +1505,13 @@
             });
           };
 
-          const isLogOpen = Boolean(expandedChatLogs[gid]);
+          const isLogOpen = expandedChatLogs[gid] !== false;
           const btnLog = document.createElement("button");
           btnLog.type = "button";
           btnLog.className = "btn btn-gray btn-xs";
-          btnLog.textContent = isLogOpen ? "Tutup Chat" : ("Lihat Chat (" + msgsArr.length + ")");
+          btnLog.textContent = isLogOpen ? ("Sembunyikan Chat (" + msgsArr.length + ")") : ("Lihat Chat (" + msgsArr.length + ")");
           btnLog.onclick = () => {
-            expandedChatLogs[gid] = !expandedChatLogs[gid];
+            expandedChatLogs[gid] = !isLogOpen;
             renderChatGroupsSection();
           };
 
@@ -1711,7 +1735,7 @@
 
             const logTitle = document.createElement("span");
             logTitle.className = "quick-dev-label";
-            logTitle.textContent = "Riwayat Percakapan Server (" + msgsArr.length + ")";
+            logTitle.textContent = "Percakapan Tersinkron HP & Server (" + msgsArr.length + "/" + MAX_CHAT_MSGS_PER_GROUP + " • Dihapus di sini = otomatis terhapus di HP)";
 
             const logHeadBtns = document.createElement("div");
             logHeadBtns.className = "act-group";
@@ -1795,15 +1819,20 @@
             panelSendRow.className = "row-chat-panel-send";
             const inpPanelMsg = document.createElement("input");
             inpPanelMsg.type = "text";
-            inpPanelMsg.maxLength = 1000;
-            inpPanelMsg.placeholder = "Kirim pengumuman/pesan dari Panel ke " + (grp.name || "grup") + "...";
+            inpPanelMsg.maxLength = MAX_CHAT_MSG_CHARS;
+            inpPanelMsg.placeholder = "Kirim pesan teks dari Panel ke " + (grp.name || "grup") + " (tanpa gambar)...";
             const btnPanelSend = document.createElement("button");
             btnPanelSend.type = "button";
             btnPanelSend.className = "btn btn-blue";
             btnPanelSend.textContent = "Kirim Panel";
             const doPanelSend = () => {
-              const txt = String(inpPanelMsg.value || "").trim();
-              if (!txt) return;
+              let txt = "";
+              try {
+                txt = sanitizePlainTextChatMsg(inpPanelMsg.value);
+              } catch (err) {
+                setBadge(err.message || "Hanya teks", "err", 2200);
+                return;
+              }
               btnPanelSend.disabled = true;
               mutateChatServer("Mengirim...", "✓ Pesan terkirim", (nextChat) => {
                 const g = nextChat.groups[gid];
@@ -1818,8 +1847,8 @@
                   txt: txt,
                   ts: nowMs
                 });
-                if (g.msgs.length > 150) {
-                  g.msgs = g.msgs.slice(g.msgs.length - 150);
+                if (g.msgs.length > MAX_CHAT_MSGS_PER_GROUP) {
+                  g.msgs = g.msgs.slice(g.msgs.length - MAX_CHAT_MSGS_PER_GROUP);
                 }
                 inpPanelMsg.value = "";
                 return true;
@@ -2113,7 +2142,7 @@
             members: {},
             msgs: []
           };
-          expandedChatLogs[gid] = false;
+          expandedChatLogs[gid] = true;
           inpName.value = "";
           return true;
         });
