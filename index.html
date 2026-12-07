@@ -531,7 +531,10 @@
       }
       .row-ota-top,
       .row-ota-url,
-      .row-ota-bot {
+      .row-ota-bot,
+      .row-chat-create,
+      .row-chat-add-dev,
+      .row-chat-panel-send {
         grid-template-columns: 1fr !important;
       }
     }
@@ -554,6 +557,170 @@
       display: grid;
       grid-template-columns: 1fr 150px;
       gap: 8px;
+      align-items: center;
+    }
+
+    .row-chat-create {
+      display: grid;
+      grid-template-columns: 1fr 200px 136px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .chat-groups-wrap {
+      padding: 0 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .chat-group-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg);
+      overflow: hidden;
+    }
+
+    .chat-group-head {
+      padding: 10px 12px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .chat-group-title-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      flex-wrap: wrap;
+      min-width: 0;
+    }
+
+    .chat-group-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--ink);
+    }
+
+    .chat-group-body {
+      padding: 11px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .quick-dev-strip {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .quick-dev-label {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--muted);
+      margin-right: 2px;
+    }
+
+    .row-chat-add-dev {
+      display: grid;
+      grid-template-columns: 1fr 142px;
+      gap: 8px;
+      align-items: center;
+    }
+
+    .member-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .member-row {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .member-id-wrap {
+      display: flex;
+      align-items: center;
+      gap: 7px;
+      min-width: 0;
+    }
+
+    .member-tag {
+      font-family: var(--mono);
+      font-weight: 700;
+      font-size: 12.5px;
+      color: var(--ink);
+    }
+
+    .member-key-hint {
+      font-size: 11px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .chat-log-panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .chat-log-scroll {
+      max-height: 250px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      padding-right: 2px;
+    }
+
+    .chat-msg-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 7px 9px;
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .chat-msg-meta {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--blue);
+      font-family: var(--mono);
+      margin-bottom: 2px;
+    }
+
+    .chat-msg-text {
+      font-size: 12.5px;
+      color: var(--ink);
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .row-chat-panel-send {
+      display: grid;
+      grid-template-columns: 1fr 122px;
+      gap: 7px;
       align-items: center;
     }
   </style>
@@ -654,6 +821,34 @@
       </div>
     </section>
 
+    <!-- BAGIAN CHAT GRUP: Atur Grup, Akses Device, Admin Grup & Database Percakapan -->
+    <section class="section-card">
+      <div class="section-head">
+        <span class="section-label">Grup Chat &amp; Kontrol Akses Device</span>
+        <span class="pill pill-lock" id="chatGroupCountPill">0 Grup</span>
+      </div>
+      <form class="create-body" id="chatCreateGroupForm">
+        <div class="row-chat-create">
+          <input
+            type="text"
+            id="inpChatGroupName"
+            maxlength="40"
+            placeholder="Nama grup baru (cth: Grup 1 / Tim Ujian A)..."
+            autocomplete="off"
+            required
+          />
+          <select id="selChatInitialMode">
+            <option value="0" selected>Semua Anggota Bisa Chat</option>
+            <option value="1">Hanya Admin Grup</option>
+          </select>
+          <button type="submit" class="btn btn-blue" id="btnCreateChatGroup">+ Buat Grup</button>
+        </div>
+      </form>
+      <div class="chat-groups-wrap" id="chatGroupsContainer">
+        <div class="mode-note" style="justify-content:center;">Belum ada grup chat dibuat.</div>
+      </div>
+    </section>
+
     <!-- BAGIAN OTA: Pengaturan Auto-Update Aplikasi Setelah Login Key -->
     <section class="section-card">
       <div class="section-head">
@@ -715,6 +910,8 @@
       let docToken = "";
       let keysMap = {};
       let updateConfig = null;
+      let chatConfig = { v: 1, groups: {} };
+      let expandedChatLogs = {};
       let badgeTimer = null;
 
       function sha256Hex(asciiStr) {
@@ -809,6 +1006,26 @@
 
       function hash24(k) {
         return sha256Hex("cefla-v1:" + normKey(k)).slice(0, 24);
+      }
+
+      function computeDeviceHash18FromDeviceId(fullDeviceId) {
+        return sha256Hex("cefla-devlock-v1:" + normKey(fullDeviceId)).slice(0, 18);
+      }
+
+      function normDevTag(raw) {
+        return String(raw || "").trim().replace(/^#+/, "").toUpperCase();
+      }
+
+      function normalizeChatDoc(rawChat) {
+        if (!rawChat || typeof rawChat !== "object") {
+          return { v: 1, rev: Date.now(), groups: {} };
+        }
+        const groups = (rawChat.groups && typeof rawChat.groups === "object") ? rawChat.groups : {};
+        return {
+          v: 1,
+          rev: Number(rawChat.rev || Date.now()),
+          groups: groups
+        };
       }
 
       function generateRandomKey() {
@@ -1016,7 +1233,8 @@
             const json = await res.json();
             const parsedKeys = (json && typeof json.keys === "object" && json.keys) ? json.keys : {};
             const parsedUpd = (json && typeof json.update === "object" && json.update) ? json.update : null;
-            return { keys: parsedKeys, update: parsedUpd };
+            const parsedChat = normalizeChatDoc(json && json.chat);
+            return { keys: parsedKeys, update: parsedUpd, chat: parsedChat };
           } catch (err) {
             lastErr = err;
             if (i < urls.length - 1) {
@@ -1032,13 +1250,15 @@
         if (full.update) {
           updateConfig = full.update;
         }
+        chatConfig = full.chat;
         return full.keys;
       }
 
-      async function pushCloudDoc(nextKeysMap, nextUpdateOverride) {
+      async function pushCloudDoc(nextKeysMap, nextUpdateOverride, nextChatOverride) {
         const url = API_BASE + "/" + docToken;
         const effectiveUpd = nextUpdateOverride !== undefined ? nextUpdateOverride : updateConfig;
-        const bodyObj = { v: 2, keys: nextKeysMap };
+        const effectiveChat = normalizeChatDoc(nextChatOverride !== undefined ? nextChatOverride : chatConfig);
+        const bodyObj = { v: 2, keys: nextKeysMap, chat: effectiveChat };
         if (effectiveUpd && typeof effectiveUpd === "object" && Number(effectiveUpd.versionCode) > 0) {
           bodyObj.update = effectiveUpd;
         }
@@ -1060,6 +1280,7 @@
             const saved = await res.json();
             keysMap = (saved && typeof saved.keys === "object" && saved.keys) ? saved.keys : nextKeysMap;
             updateConfig = (saved && typeof saved.update === "object" && saved.update) ? saved.update : effectiveUpd;
+            chatConfig = normalizeChatDoc((saved && saved.chat) ? saved.chat : effectiveChat);
             return;
           } catch (err) {
             lastErr = err;
@@ -1093,12 +1314,531 @@
           const full = await fetchCloudDocFull(Boolean(forceFresh));
           keysMap = full.keys;
           updateConfig = full.update;
+          chatConfig = full.chat;
           renderTable();
+          renderChatGroupsSection();
           renderOtaForm();
           setBadge("Tersinkron", "ok");
         } catch (err) {
           setBadge("Gagal muat", "err");
         }
+      }
+
+      function collectLockedDevicesCatalog() {
+        const byHash = new Map();
+        Object.entries(keysMap || {}).forEach(([h, rec]) => {
+          if (!rec || !rec.d) return;
+          const dHash = String(rec.d).trim().toLowerCase();
+          const tag = normDevTag(rec.t || dHash.slice(0, 4));
+          const plainKey = decPlainKey(rec.c || "", activePin) || ("HASH-" + h.slice(0, 6));
+          if (!byHash.has(dHash)) {
+            byHash.set(dHash, {
+              d: dHash,
+              t: tag,
+              keyLabel: plainKey
+            });
+          }
+        });
+        return Array.from(byHash.values());
+      }
+
+      async function mutateChatServer(busyText, okText, mutatorFn) {
+        setBadge(busyText, "busy");
+        try {
+          const full = await fetchCloudDocFull(true);
+          const nextChat = normalizeChatDoc(full.chat);
+          const shouldSave = mutatorFn(nextChat, full.keys);
+          if (shouldSave === false) return;
+          nextChat.rev = Date.now();
+          await pushCloudDoc(full.keys, full.update, nextChat);
+          renderTable();
+          renderChatGroupsSection();
+          setBadge(okText, "ok", 1900);
+        } catch (err) {
+          setBadge((err && err.message) ? err.message : "Gagal simpan chat", "err", 2400);
+        }
+      }
+
+      function resolveDeviceEntryFromInput(rawInput, currentKeysMap) {
+        const clean = normDevTag(rawInput);
+        if (!clean || clean.length < 2) {
+          throw new Error("Masukkan No. Device (cth: 74F1)");
+        }
+        // 1. Check locked devices in keysMap by 4-char tag or 18-char hash
+        const entries = Object.values(currentKeysMap || {});
+        for (let i = 0; i < entries.length; i++) {
+          const r = entries[i];
+          if (!r || !r.d) continue;
+          const rHash = String(r.d).trim().toLowerCase();
+          const rTag = normDevTag(r.t || "");
+          if (rTag === clean || rHash === clean.toLowerCase()) {
+            return {
+              memberKey: rHash,
+              d: rHash,
+              t: rTag || clean.slice(-4)
+            };
+          }
+        }
+        // 2. If full CF-XXXX-YYYY device ID was entered, derive exact 18-char lock hash
+        if (/^CF-[A-Z0-9]{4}-[A-Z0-9]{4}$/.test(clean)) {
+          const derivedHash = computeDeviceHash18FromDeviceId(clean);
+          const tailTag = clean.slice(-4);
+          return {
+            memberKey: derivedHash,
+            d: derivedHash,
+            t: tailTag
+          };
+        }
+        // 3. Fallback manual short device number (auto-bound to 18-char hash on device send)
+        const tagKey = "tag:" + clean;
+        return {
+          memberKey: tagKey,
+          d: "",
+          t: clean
+        };
+      }
+
+      function renderChatGroupsSection() {
+        const container = document.getElementById("chatGroupsContainer");
+        const countPill = document.getElementById("chatGroupCountPill");
+        if (!container || !countPill) return;
+
+        const groupsObj = (chatConfig && chatConfig.groups && typeof chatConfig.groups === "object")
+          ? chatConfig.groups
+          : {};
+        const groupList = Object.entries(groupsObj)
+          .filter(([, g]) => g && typeof g === "object")
+          .sort((a, b) => Number(a[1].createdAt || 0) - Number(b[1].createdAt || 0));
+
+        countPill.textContent = groupList.length + " Grup";
+        container.innerHTML = "";
+
+        if (groupList.length === 0) {
+          const emptyDiv = document.createElement("div");
+          emptyDiv.className = "mode-note";
+          emptyDiv.style.justifyContent = "center";
+          emptyDiv.textContent = "Belum ada grup chat. Buat grup di atas lalu masukkan No. Device yang diizinkan berkomunikasi.";
+          container.appendChild(emptyDiv);
+          return;
+        }
+
+        const lockedCatalog = collectLockedDevicesCatalog();
+        const keyHintByHash = {};
+        const keyHintByTag = {};
+        lockedCatalog.forEach((item) => {
+          keyHintByHash[item.d] = item.keyLabel;
+          if (item.t && !keyHintByTag[item.t]) keyHintByTag[item.t] = item.keyLabel;
+        });
+
+        groupList.forEach(([gid, grp]) => {
+          const box = document.createElement("div");
+          box.className = "chat-group-box";
+
+          const membersObj = (grp.members && typeof grp.members === "object") ? grp.members : {};
+          const memberEntries = Object.entries(membersObj);
+          const msgsArr = Array.isArray(grp.msgs) ? grp.msgs : [];
+          const isAdminOnly = Boolean(grp.adminOnly);
+
+          // 1. Group Header
+          const head = document.createElement("div");
+          head.className = "chat-group-head";
+
+          const titleWrap = document.createElement("div");
+          titleWrap.className = "chat-group-title-wrap";
+
+          const titleEl = document.createElement("span");
+          titleEl.className = "chat-group-title";
+          titleEl.textContent = grp.name || "Grup Chat";
+
+          const memPill = document.createElement("span");
+          memPill.className = "pill pill-lock";
+          memPill.textContent = memberEntries.length + " Device";
+
+          const msgPill = document.createElement("span");
+          msgPill.className = "pill pill-free";
+          msgPill.textContent = msgsArr.length + " Pesan";
+
+          titleWrap.append(titleEl, memPill, msgPill);
+
+          const headActs = document.createElement("div");
+          headActs.className = "act-group";
+
+          const btnMode = document.createElement("button");
+          btnMode.type = "button";
+          btnMode.className = "btn btn-xs " + (isAdminOnly ? "btn-amber" : "btn-green");
+          btnMode.textContent = isAdminOnly ? "Mode: Hanya Admin" : "Mode: Semua Chat";
+          btnMode.onclick = () => {
+            btnMode.disabled = true;
+            mutateChatServer("Mengubah mode...", "✓ Mode grup diubah", (nextChat) => {
+              const g = nextChat.groups[gid];
+              if (!g) return false;
+              g.adminOnly = !Boolean(g.adminOnly);
+              return true;
+            });
+          };
+
+          const isLogOpen = Boolean(expandedChatLogs[gid]);
+          const btnLog = document.createElement("button");
+          btnLog.type = "button";
+          btnLog.className = "btn btn-gray btn-xs";
+          btnLog.textContent = isLogOpen ? "Tutup Chat" : ("Lihat Chat (" + msgsArr.length + ")");
+          btnLog.onclick = () => {
+            expandedChatLogs[gid] = !expandedChatLogs[gid];
+            renderChatGroupsSection();
+          };
+
+          const btnDelGroup = document.createElement("button");
+          btnDelGroup.type = "button";
+          btnDelGroup.className = "btn btn-red btn-xs";
+          btnDelGroup.textContent = "Hapus Grup";
+          btnDelGroup.onclick = () => {
+            if (!confirm("Hapus grup '" + (grp.name || gid) + "' beserta seluruh percakapannya?")) return;
+            btnDelGroup.disabled = true;
+            mutateChatServer("Menghapus grup...", "✓ Grup dihapus", (nextChat) => {
+              delete nextChat.groups[gid];
+              delete expandedChatLogs[gid];
+              return true;
+            });
+          };
+
+          headActs.append(btnMode, btnLog, btnDelGroup);
+          head.append(titleWrap, headActs);
+          box.appendChild(head);
+
+          // 2. Group Body: Quick-Add Locked Devices + Manual Add + Member Permissions
+          const body = document.createElement("div");
+          body.className = "chat-group-body";
+
+          const existingHashes = new Set(memberEntries.map(([mk, mv]) => String((mv && mv.d) || mk).toLowerCase()));
+          const existingTags = new Set(memberEntries.map(([, mv]) => normDevTag(mv && mv.t)));
+          const availableLocked = lockedCatalog.filter((dev) => !existingHashes.has(dev.d) && !existingTags.has(dev.t));
+
+          if (availableLocked.length > 0) {
+            const quickStrip = document.createElement("div");
+            quickStrip.className = "quick-dev-strip";
+            const qLabel = document.createElement("span");
+            qLabel.className = "quick-dev-label";
+            qLabel.textContent = "Tambah Cepat Device Terkunci:";
+            quickStrip.appendChild(qLabel);
+
+            availableLocked.forEach((dev) => {
+              const chipBtn = document.createElement("button");
+              chipBtn.type = "button";
+              chipBtn.className = "btn btn-reset btn-xs";
+              chipBtn.title = "Key: " + dev.keyLabel;
+              chipBtn.textContent = "+ #" + dev.t;
+              chipBtn.onclick = () => {
+                chipBtn.disabled = true;
+                mutateChatServer("Menambah #" + dev.t + "...", "✓ #" + dev.t + " masuk grup", (nextChat) => {
+                  const g = nextChat.groups[gid];
+                  if (!g) return false;
+                  if (!g.members || typeof g.members !== "object") g.members = {};
+                  g.members[dev.d] = {
+                    d: dev.d,
+                    t: dev.t,
+                    send: 1,
+                    adm: 0
+                  };
+                  return true;
+                });
+              };
+              quickStrip.appendChild(chipBtn);
+            });
+            body.appendChild(quickStrip);
+          }
+
+          // Manual Add Device Input
+          const addRow = document.createElement("div");
+          addRow.className = "row-chat-add-dev";
+          const inpDev = document.createElement("input");
+          inpDev.type = "text";
+          inpDev.className = "inp-token";
+          inpDev.maxLength = 24;
+          inpDev.placeholder = "Masukkan No. Device (cth: 74F1 atau CF-XXXX-74F1)...";
+          const btnAddDev = document.createElement("button");
+          btnAddDev.type = "button";
+          btnAddDev.className = "btn btn-gray";
+          btnAddDev.textContent = "+ Tambah Device";
+          const triggerManualAdd = () => {
+            const val = inpDev.value;
+            btnAddDev.disabled = true;
+            mutateChatServer("Menambah device...", "✓ Device ditambahkan", (nextChat, liveKeys) => {
+              const g = nextChat.groups[gid];
+              if (!g) return false;
+              const resolved = resolveDeviceEntryFromInput(val, liveKeys);
+              if (!g.members || typeof g.members !== "object") g.members = {};
+              // Prevent duplicate tag/hash in same group
+              Object.keys(g.members).forEach((k) => {
+                const m = g.members[k];
+                if (!m) return;
+                if ((resolved.d && m.d === resolved.d) || (!m.d && normDevTag(m.t) === resolved.t)) {
+                  delete g.members[k];
+                }
+              });
+              g.members[resolved.memberKey] = {
+                d: resolved.d,
+                t: resolved.t,
+                send: 1,
+                adm: 0
+              };
+              return true;
+            }).finally(() => {
+              btnAddDev.disabled = false;
+            });
+          };
+          btnAddDev.onclick = triggerManualAdd;
+          inpDev.addEventListener("keydown", (ev) => {
+            if (ev.key === "Enter") {
+              ev.preventDefault();
+              triggerManualAdd();
+            }
+          });
+          addRow.append(inpDev, btnAddDev);
+          body.appendChild(addRow);
+
+          // Member Rows (Admin Toggle + Send On/Off Toggle + Kick)
+          const memList = document.createElement("div");
+          memList.className = "member-list";
+
+          if (memberEntries.length === 0) {
+            const noMem = document.createElement("div");
+            noMem.className = "sub-line";
+            noMem.textContent = "Belum ada anggota. Device yang tidak dimasukkan ke sini tidak akan menerima atau melihat pesan grup ini.";
+            memList.appendChild(noMem);
+          } else {
+            memberEntries.forEach(([mKey, mVal]) => {
+              if (!mVal || typeof mVal !== "object") return;
+              const mRow = document.createElement("div");
+              mRow.className = "member-row";
+
+              const idWrap = document.createElement("div");
+              idWrap.className = "member-id-wrap";
+
+              const tagDisp = normDevTag(mVal.t || mKey.slice(0, 4));
+              const tagEl = document.createElement("span");
+              tagEl.className = "member-tag";
+              tagEl.textContent = "#" + tagDisp;
+              idWrap.appendChild(tagEl);
+
+              const isAdm = Number(mVal.adm || 0) === 1 || mVal.adm === true;
+              const canSend = isAdm || (mVal.send === undefined ? true : (Number(mVal.send) === 1 || mVal.send === true));
+
+              if (isAdm) {
+                const admPill = document.createElement("span");
+                admPill.className = "pill pill-lock";
+                admPill.textContent = "Admin Grup";
+                idWrap.appendChild(admPill);
+              }
+
+              const matchedKeyName = (mVal.d && keyHintByHash[String(mVal.d).toLowerCase()]) || keyHintByTag[tagDisp] || "";
+              if (matchedKeyName) {
+                const hintEl = document.createElement("span");
+                hintEl.className = "member-key-hint";
+                hintEl.textContent = "(" + matchedKeyName + ")";
+                idWrap.appendChild(hintEl);
+              }
+
+              const mActs = document.createElement("div");
+              mActs.className = "act-group";
+
+              const btnToggleSend = document.createElement("button");
+              btnToggleSend.type = "button";
+              btnToggleSend.className = "btn btn-xs " + (canSend ? "btn-green" : "btn-amber");
+              btnToggleSend.textContent = canSend ? "Kirim: ON" : "Kirim: OFF";
+              btnToggleSend.disabled = isAdm;
+              btnToggleSend.title = isAdm ? "Admin Grup selalu bisa mengirim pesan" : "Izinkan / matikan hak kirim pesan";
+              btnToggleSend.onclick = () => {
+                btnToggleSend.disabled = true;
+                mutateChatServer("Mengubah izin...", "✓ Izin kirim diperbarui", (nextChat) => {
+                  const targetM = nextChat.groups[gid] && nextChat.groups[gid].members && nextChat.groups[gid].members[mKey];
+                  if (!targetM) return false;
+                  targetM.send = canSend ? 0 : 1;
+                  return true;
+                });
+              };
+
+              const btnToggleAdm = document.createElement("button");
+              btnToggleAdm.type = "button";
+              btnToggleAdm.className = "btn btn-xs " + (isAdm ? "btn-reset" : "btn-gray");
+              btnToggleAdm.textContent = isAdm ? "★ Admin" : "Set Admin";
+              btnToggleAdm.onclick = () => {
+                btnToggleAdm.disabled = true;
+                mutateChatServer("Mengubah admin...", "✓ Status Admin diperbarui", (nextChat) => {
+                  const targetM = nextChat.groups[gid] && nextChat.groups[gid].members && nextChat.groups[gid].members[mKey];
+                  if (!targetM) return false;
+                  const nextAdm = isAdm ? 0 : 1;
+                  targetM.adm = nextAdm;
+                  if (nextAdm === 1) targetM.send = 1;
+                  return true;
+                });
+              };
+
+              const btnKick = document.createElement("button");
+              btnKick.type = "button";
+              btnKick.className = "btn btn-red btn-xs";
+              btnKick.textContent = "Keluarkan";
+              btnKick.onclick = () => {
+                btnKick.disabled = true;
+                mutateChatServer("Mengeluarkan...", "✓ #" + tagDisp + " dikeluarkan", (nextChat) => {
+                  if (nextChat.groups[gid] && nextChat.groups[gid].members) {
+                    delete nextChat.groups[gid].members[mKey];
+                  }
+                  return true;
+                });
+              };
+
+              mActs.append(btnToggleSend, btnToggleAdm, btnKick);
+              mRow.append(idWrap, mActs);
+              memList.appendChild(mRow);
+            });
+          }
+          body.appendChild(memList);
+
+          // 3. Expandable Server Conversation History & Moderation
+          if (isLogOpen) {
+            const logPanel = document.createElement("div");
+            logPanel.className = "chat-log-panel";
+
+            const logHead = document.createElement("div");
+            logHead.style.display = "flex";
+            logHead.style.alignItems = "center";
+            logHead.style.justifyContent = "space-between";
+            logHead.style.gap = "8px";
+
+            const logTitle = document.createElement("span");
+            logTitle.className = "quick-dev-label";
+            logTitle.textContent = "Riwayat Percakapan Server (" + msgsArr.length + ")";
+
+            const logHeadBtns = document.createElement("div");
+            logHeadBtns.className = "act-group";
+
+            const btnClearChat = document.createElement("button");
+            btnClearChat.type = "button";
+            btnClearChat.className = "btn btn-red btn-xs";
+            btnClearChat.textContent = "Bersihkan Chat";
+            btnClearChat.disabled = msgsArr.length === 0;
+            btnClearChat.onclick = () => {
+              if (!confirm("Bersihkan seluruh pesan di grup '" + (grp.name || gid) + "'?")) return;
+              btnClearChat.disabled = true;
+              mutateChatServer("Membersihkan...", "✓ Percakapan dibersihkan", (nextChat) => {
+                if (!nextChat.groups[gid]) return false;
+                nextChat.groups[gid].msgs = [];
+                return true;
+              });
+            };
+            logHeadBtns.appendChild(btnClearChat);
+            logHead.append(logTitle, logHeadBtns);
+            logPanel.appendChild(logHead);
+
+            const logScroll = document.createElement("div");
+            logScroll.className = "chat-log-scroll";
+
+            if (msgsArr.length === 0) {
+              const emptyMsg = document.createElement("div");
+              emptyMsg.className = "sub-line";
+              emptyMsg.textContent = "Belum ada percakapan tersimpan di grup ini.";
+              logScroll.appendChild(emptyMsg);
+            } else {
+              msgsArr.forEach((m) => {
+                if (!m || !m.txt) return;
+                const item = document.createElement("div");
+                item.className = "chat-msg-item";
+
+                const textCol = document.createElement("div");
+                textCol.style.minWidth = "0";
+                textCol.style.flex = "1";
+
+                const metaEl = document.createElement("div");
+                metaEl.className = "chat-msg-meta";
+                const senderName = (m.d === "panel_admin") ? "Panel Admin" : (m.u || "#USER");
+                const admMark = (m.adm === 1 || m.adm === true) ? " [Admin]" : "";
+                const tsSec = m.ts ? Math.floor(Number(m.ts) / 1000) : 0;
+                const tsStr = tsSec > 0 ? (" • " + formatDateTimeShort(tsSec)) : "";
+                metaEl.textContent = senderName + admMark + tsStr;
+
+                const txtEl = document.createElement("div");
+                txtEl.className = "chat-msg-text";
+                txtEl.textContent = String(m.txt);
+
+                textCol.append(metaEl, txtEl);
+
+                const btnDelMsg = document.createElement("button");
+                btnDelMsg.type = "button";
+                btnDelMsg.className = "btn btn-red btn-xs";
+                btnDelMsg.textContent = "✕";
+                btnDelMsg.title = "Hapus pesan ini";
+                btnDelMsg.onclick = () => {
+                  btnDelMsg.disabled = true;
+                  mutateChatServer("Menghapus pesan...", "✓ Pesan dihapus", (nextChat) => {
+                    const g = nextChat.groups[gid];
+                    if (!g || !Array.isArray(g.msgs)) return false;
+                    g.msgs = g.msgs.filter((x) => x && x.id !== m.id);
+                    return true;
+                  });
+                };
+
+                item.append(textCol, btnDelMsg);
+                logScroll.appendChild(item);
+              });
+              setTimeout(() => {
+                logScroll.scrollTop = logScroll.scrollHeight;
+              }, 0);
+            }
+            logPanel.appendChild(logScroll);
+
+            // Send Message from Panel into Group
+            const panelSendRow = document.createElement("div");
+            panelSendRow.className = "row-chat-panel-send";
+            const inpPanelMsg = document.createElement("input");
+            inpPanelMsg.type = "text";
+            inpPanelMsg.maxLength = 1000;
+            inpPanelMsg.placeholder = "Kirim pengumuman/pesan dari Panel ke " + (grp.name || "grup") + "...";
+            const btnPanelSend = document.createElement("button");
+            btnPanelSend.type = "button";
+            btnPanelSend.className = "btn btn-blue";
+            btnPanelSend.textContent = "Kirim Panel";
+            const doPanelSend = () => {
+              const txt = String(inpPanelMsg.value || "").trim();
+              if (!txt) return;
+              btnPanelSend.disabled = true;
+              mutateChatServer("Mengirim...", "✓ Pesan terkirim", (nextChat) => {
+                const g = nextChat.groups[gid];
+                if (!g) return false;
+                if (!Array.isArray(g.msgs)) g.msgs = [];
+                const nowMs = Date.now();
+                g.msgs.push({
+                  id: "m_" + nowMs + "_panel",
+                  d: "panel_admin",
+                  u: "Panel Admin",
+                  adm: 1,
+                  txt: txt,
+                  ts: nowMs
+                });
+                if (g.msgs.length > 150) {
+                  g.msgs = g.msgs.slice(g.msgs.length - 150);
+                }
+                inpPanelMsg.value = "";
+                return true;
+              }).finally(() => {
+                btnPanelSend.disabled = false;
+              });
+            };
+            btnPanelSend.onclick = doPanelSend;
+            inpPanelMsg.addEventListener("keydown", (ev) => {
+              if (ev.key === "Enter") {
+                ev.preventDefault();
+                doPanelSend();
+              }
+            });
+            panelSendRow.append(inpPanelMsg, btnPanelSend);
+            logPanel.appendChild(panelSendRow);
+
+            body.appendChild(logPanel);
+          }
+
+          box.appendChild(body);
+          container.appendChild(box);
+        });
       }
 
       function renderTable() {
@@ -1244,6 +1984,7 @@
               }
               await pushCloudDoc(latest);
               renderTable();
+              renderChatGroupsSection();
               setBadge("✓ Device direset", "ok", 1800);
             } catch (_) {
               setBadge("Gagal reset", "err");
@@ -1263,6 +2004,7 @@
               delete latest[h];
               await pushCloudDoc(latest);
               renderTable();
+              renderChatGroupsSection();
               setBadge("✓ Key dihapus", "ok", 1800);
             } catch (_) {
               setBadge("Gagal hapus", "err");
@@ -1330,6 +2072,7 @@
           // Kosongkan kembali input agar tidak auto-generate tanpa klik
           inp.value = "";
           renderTable();
+          renderChatGroupsSection();
           setBadge("✓ Tersimpan", "ok", 2000);
         } catch (_) {
           setBadge("Gagal simpan", "err");
@@ -1340,6 +2083,37 @@
 
       document.getElementById("btnRefresh").onclick = () => {
         reloadFromServer(true, true);
+      };
+
+      document.getElementById("chatCreateGroupForm").onsubmit = async (e) => {
+        e.preventDefault();
+        const inpName = document.getElementById("inpChatGroupName");
+        const name = String(inpName.value || "").trim();
+        const adminOnly = document.getElementById("selChatInitialMode").value === "1";
+        if (!name) {
+          inpName.focus();
+          return;
+        }
+        const btn = document.getElementById("btnCreateChatGroup");
+        btn.disabled = true;
+        const randBuf = new Uint8Array(4);
+        crypto.getRandomValues(randBuf);
+        const gid = "grp_" + Array.from(randBuf).map((b) => b.toString(16).padStart(2, "0")).join("");
+        await mutateChatServer("Membuat grup...", "✓ Grup dibuat", (nextChat) => {
+          if (!nextChat.groups || typeof nextChat.groups !== "object") nextChat.groups = {};
+          nextChat.groups[gid] = {
+            id: gid,
+            name: name,
+            adminOnly: adminOnly,
+            createdAt: Math.floor(Date.now() / 1000),
+            members: {},
+            msgs: []
+          };
+          expandedChatLogs[gid] = false;
+          inpName.value = "";
+          return true;
+        });
+        btn.disabled = false;
       };
 
       document.getElementById("btnDefaultApkUrl").onclick = () => {
@@ -1374,7 +2148,7 @@
             notes: notes,
             mandatory: mandatory
           };
-          await pushCloudDoc(full.keys, nextUpd);
+          await pushCloudDoc(full.keys, nextUpd, full.chat);
           renderOtaForm();
           setBadge("✓ OTA tersimpan", "ok", 2000);
         } catch (_) {
