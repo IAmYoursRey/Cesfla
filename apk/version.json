@@ -1,8 +1,8 @@
 {
-    "versionCode":  29,
-    "versionName":  "2.6.3",
-    "apkUrl":  "https://iamyoursrey.github.io/Cesfla/apk/Cefla-latest.apk?v=29",
-    "sha256":  "93ebd9654018cf69efb0e93ed813709e6ce2125143ae698a9957dec20df08525",
+    "versionCode":  30,
+    "versionName":  "2.6.4",
+    "apkUrl":  "https://iamyoursrey.github.io/Cesfla/apk/Cefla-latest.apk?v=30",
+    "sha256":  "2f43deac1771b6035e1ab5a500b102ab1b59ad57ba3d35567b45de490907e2db",
     "mandatory":  false,
-    "notes":  "v2.6.3: Custom nama tampilan Admin Grup \u0026 Pengirim Panel bebas diubah kapan saja + Auto-update layar terblokir + Aksesibilitas anti-reset."
+    "notes":  "v2.6.4: Fitur Chat permanen di urutan paling atas + Pembaca pesan panjang anti-error/anti-lag + Custom nama tampilan Admin."
 }
