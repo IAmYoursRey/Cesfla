@@ -226,7 +226,8 @@
     }
 
     input,
-    select {
+    select,
+    textarea {
       width: 100%;
       height: 40px;
       padding: 0 11px;
@@ -240,7 +241,8 @@
     }
 
     input:focus,
-    select:focus {
+    select:focus,
+    textarea:focus {
       border-color: var(--blue);
       background: var(--surface);
     }
@@ -717,7 +719,7 @@
     }
 
     .chat-log-scroll {
-      max-height: 250px;
+      max-height: 380px;
       overflow-y: auto;
       display: flex;
       flex-direction: column;
@@ -751,11 +753,27 @@
       word-break: break-word;
     }
 
+    .chat-msg-text.is-long {
+      max-height: 240px;
+      overflow-y: auto;
+      padding-right: 6px;
+    }
+
     .row-chat-panel-send {
       display: grid;
       grid-template-columns: 1fr 122px;
       gap: 7px;
-      align-items: center;
+      align-items: stretch;
+    }
+
+    .inp-panel-msg {
+      min-height: 42px;
+      max-height: 220px;
+      height: auto;
+      padding: 9px 11px;
+      line-height: 1.45;
+      resize: vertical;
+      overflow-y: auto;
     }
   </style>
 </head>
@@ -869,7 +887,6 @@
           <input
             type="text"
             id="inpChatGroupName"
-            maxlength="40"
             placeholder="Nama grup baru (cth: Grup 1 / Tim Ujian A)..."
             autocomplete="off"
             required
@@ -1057,9 +1074,8 @@
       }
 
       const FORBIDDEN_MEDIA_RE = /(?:data\s*:\s*(?:image|video|audio|application)\/|;base64,|<img\b|!\[[^\]]*\]\(|(?:content|file|blob):\/\/|\.(?:jpg|jpeg|png|gif|webp|bmp|svg|mp4|mov|mkv|avi|mp3|wav|m4a|pdf)(?:\?|\b))/i;
-      const MAX_CHAT_MSG_CHARS = 500;
-      const MAX_ADMIN_NAME_CHARS = 32;
-      const MAX_CHAT_MSGS_PER_GROUP = 80;
+      const APK_SAFE_SEGMENT_CHARS = 490;
+      const APK_WINDOW_SEGMENTS = 80;
 
       function sanitizeAdminDisplayName(raw) {
         const cleaned = String(raw || "")
@@ -1071,9 +1087,7 @@
         if (FORBIDDEN_MEDIA_RE.test(cleaned)) {
           throw new Error("Nama tampilan Admin hanya boleh teks biasa");
         }
-        return cleaned.length > MAX_ADMIN_NAME_CHARS
-          ? cleaned.slice(0, MAX_ADMIN_NAME_CHARS).trim()
-          : cleaned;
+        return cleaned;
       }
 
       function sanitizeAdminDisplayNameSafe(raw) {
@@ -1095,10 +1109,163 @@
         if (FORBIDDEN_MEDIA_RE.test(cleaned)) {
           throw new Error("Hanya pesan teks saja (tanpa gambar/media)");
         }
-        if (cleaned.length > MAX_CHAT_MSG_CHARS) {
-          throw new Error("Maksimal " + MAX_CHAT_MSG_CHARS + " karakter");
-        }
         return cleaned;
+      }
+
+      function splitTextIntoApkSafeChunks(cleanText, maxChunkLen) {
+        const limit = maxChunkLen || APK_SAFE_SEGMENT_CHARS;
+        if (cleanText.length <= limit) {
+          return [{ txt: cleanText, joinAfter: "" }];
+        }
+        const out = [];
+        let cursor = 0;
+        const total = cleanText.length;
+
+        while (cursor < total) {
+          while (cursor < total && cleanText[cursor] === " ") {
+            cursor++;
+          }
+          if (cursor >= total) break;
+
+          const remaining = total - cursor;
+          if (remaining <= limit) {
+            const tail = cleanText.slice(cursor).trim();
+            if (tail) out.push({ txt: tail, joinAfter: "" });
+            break;
+          }
+
+          const windowSlice = cleanText.slice(cursor, cursor + limit);
+          let splitRel = windowSlice.lastIndexOf("\n");
+          let joinSep = "\n";
+
+          if (splitRel < Math.floor(limit * 0.25)) {
+            const spaceRel = windowSlice.lastIndexOf(" ");
+            if (spaceRel >= Math.floor(limit * 0.25)) {
+              splitRel = spaceRel;
+              joinSep = " ";
+            }
+          }
+
+          if (splitRel <= 0) {
+            const piece = windowSlice.trim();
+            if (piece) {
+              out.push({ txt: piece, joinAfter: "" });
+            }
+            cursor += limit;
+          } else {
+            const piece = cleanText.slice(cursor, cursor + splitRel).trim();
+            const nextChar = cleanText[cursor + splitRel];
+            if (nextChar === "\n") {
+              let nlCount = 0;
+              let p = cursor + splitRel;
+              while (p < total && cleanText[p] === "\n") {
+                nlCount++;
+                p++;
+              }
+              joinSep = nlCount >= 2 ? "\n\n" : "\n";
+              cursor = p;
+            } else {
+              cursor = cursor + splitRel + 1;
+            }
+            if (piece) {
+              out.push({ txt: piece, joinAfter: joinSep });
+            }
+          }
+        }
+        if (out.length > 0) {
+          out[out.length - 1].joinAfter = "";
+        }
+        return out;
+      }
+
+      function buildPanelMessageEntries(cleanTxt, senderDisplayName, baseNowMs) {
+        if (cleanTxt.length <= APK_SAFE_SEGMENT_CHARS) {
+          return [{
+            id: "m_" + baseNowMs + "_panel",
+            d: "panel_admin",
+            u: senderDisplayName,
+            adm: 1,
+            txt: cleanTxt,
+            ts: baseNowMs
+          }];
+        }
+
+        const chunks = splitTextIntoApkSafeChunks(cleanTxt, APK_SAFE_SEGMENT_CHARS);
+        const batchId = "b_" + baseNowMs;
+
+        if (chunks.length <= APK_WINDOW_SEGMENTS) {
+          return chunks.map((ch, idx) => ({
+            id: "m_" + baseNowMs + "_p" + idx,
+            b: batchId,
+            j: ch.joinAfter,
+            d: "panel_admin",
+            u: senderDisplayName,
+            adm: 1,
+            txt: ch.txt,
+            ts: baseNowMs + idx
+          }));
+        }
+
+        const prefixEnd = chunks.length - APK_WINDOW_SEGMENTS;
+        let prefixCombined = "";
+        for (let i = 0; i < prefixEnd; i++) {
+          prefixCombined += chunks[i].txt + (i < prefixEnd - 1 ? (chunks[i].joinAfter || "\n") : "");
+        }
+        const prefixJoin = chunks[prefixEnd - 1].joinAfter || "\n";
+        const entries = [{
+          id: "m_" + baseNowMs + "_p_head",
+          b: batchId,
+          j: prefixJoin,
+          d: "panel_admin",
+          u: senderDisplayName,
+          adm: 1,
+          txt: prefixCombined,
+          ts: baseNowMs
+        }];
+
+        for (let k = prefixEnd; k < chunks.length; k++) {
+          const seq = k - prefixEnd + 1;
+          entries.push({
+            id: "m_" + baseNowMs + "_p" + seq,
+            b: batchId,
+            j: chunks[k].joinAfter,
+            d: "panel_admin",
+            u: senderDisplayName,
+            adm: 1,
+            txt: chunks[k].txt,
+            ts: baseNowMs + seq
+          });
+        }
+        return entries;
+      }
+
+      function collapseBatchedMessagesForPanel(msgsArr) {
+        const result = [];
+        for (let i = 0; i < msgsArr.length; i++) {
+          const m = msgsArr[i];
+          if (!m || !m.txt) continue;
+          const bId = typeof m.b === "string" && m.b ? m.b : "";
+          const prev = result.length > 0 ? result[result.length - 1] : null;
+          if (bId && prev && prev.b === bId) {
+            const sep = typeof prev._lastJoin === "string" ? prev._lastJoin : "\n";
+            prev.txt += sep + String(m.txt);
+            prev._lastJoin = typeof m.j === "string" ? m.j : "\n";
+            prev.memberIds.push(m.id);
+          } else {
+            result.push({
+              id: m.id,
+              b: bId,
+              d: m.d,
+              u: m.u,
+              adm: m.adm,
+              txt: String(m.txt),
+              ts: m.ts,
+              _lastJoin: typeof m.j === "string" ? m.j : "\n",
+              memberIds: [m.id]
+            });
+          }
+        }
+        return result;
       }
 
       function normalizeChatDoc(rawChat) {
@@ -1319,7 +1486,14 @@
         for (let i = 0; i < urls.length; i++) {
           try {
             const res = await fetchWithTimeout(urls[i], { method: "GET" }, i === 0 ? 6500 : 10000);
-            if (!res.ok) throw new Error("HTTP " + res.status);
+            if (!res.ok) {
+              if (res.status === 413) {
+                const payloadErr = new Error("Ukuran teks melampaui batas server database (HTTP 413)");
+                payloadErr.noRetry = true;
+                throw payloadErr;
+              }
+              throw new Error("HTTP " + res.status);
+            }
             const json = await res.json();
             const parsedKeys = (json && typeof json.keys === "object" && json.keys) ? json.keys : {};
             const parsedUpd = (json && typeof json.update === "object" && json.update) ? json.update : null;
@@ -1366,7 +1540,14 @@
               },
               10000
             );
-            if (!res.ok) throw new Error("HTTP " + res.status);
+            if (!res.ok) {
+              if (res.status === 413) {
+                const payloadErr = new Error("Ukuran teks melampaui batas server database (HTTP 413)");
+                payloadErr.noRetry = true;
+                throw payloadErr;
+              }
+              throw new Error("HTTP " + res.status);
+            }
             const saved = await res.json();
             keysMap = (saved && typeof saved.keys === "object" && saved.keys) ? saved.keys : nextKeysMap;
             updateConfig = (saved && typeof saved.update === "object" && saved.update) ? saved.update : effectiveUpd;
@@ -1374,6 +1555,7 @@
             return;
           } catch (err) {
             lastErr = err;
+            if (err && err.noRetry) break;
             if (attempt < 2) {
               await new Promise((r) => setTimeout(r, 550 * (attempt + 1)));
             }
@@ -1531,6 +1713,7 @@
           const membersObj = (grp.members && typeof grp.members === "object") ? grp.members : {};
           const memberEntries = Object.entries(membersObj);
           const msgsArr = Array.isArray(grp.msgs) ? grp.msgs : [];
+          const displayMsgs = collapseBatchedMessagesForPanel(msgsArr);
           const isAdminOnly = Boolean(grp.adminOnly);
 
           // 1. Group Header
@@ -1550,7 +1733,7 @@
 
           const msgPill = document.createElement("span");
           msgPill.className = "pill pill-free";
-          msgPill.textContent = msgsArr.length + " Pesan";
+          msgPill.textContent = displayMsgs.length + " Pesan";
 
           titleWrap.append(titleEl, memPill, msgPill);
 
@@ -1575,7 +1758,7 @@
           const btnLog = document.createElement("button");
           btnLog.type = "button";
           btnLog.className = "btn btn-gray btn-xs";
-          btnLog.textContent = isLogOpen ? ("Sembunyikan Chat (" + msgsArr.length + ")") : ("Lihat Chat (" + msgsArr.length + ")");
+          btnLog.textContent = isLogOpen ? ("Sembunyikan Chat (" + displayMsgs.length + ")") : ("Lihat Chat (" + displayMsgs.length + ")");
           btnLog.onclick = () => {
             expandedChatLogs[gid] = !isLogOpen;
             renderChatGroupsSection();
@@ -1805,7 +1988,6 @@
                 const inpAdmName = document.createElement("input");
                 inpAdmName.type = "text";
                 inpAdmName.className = "admin-name-input";
-                inpAdmName.maxLength = MAX_ADMIN_NAME_CHARS;
                 inpAdmName.value = currentAdminAlias;
                 inpAdmName.placeholder = "Nama custom yg ingin ditampilkan di chat (kosong = #" + tagDisp + ")...";
 
@@ -1883,7 +2065,7 @@
 
             const logTitle = document.createElement("span");
             logTitle.className = "quick-dev-label";
-            logTitle.textContent = "Percakapan Tersinkron HP & Server (" + msgsArr.length + "/" + MAX_CHAT_MSGS_PER_GROUP + " • Dihapus di sini = otomatis terhapus di HP)";
+            logTitle.textContent = "Percakapan Tersinkron HP & Server (" + displayMsgs.length + " pesan • Panel bebas tanpa batas teks)";
 
             const logHeadBtns = document.createElement("div");
             logHeadBtns.className = "act-group";
@@ -1922,13 +2104,13 @@
             const logScroll = document.createElement("div");
             logScroll.className = "chat-log-scroll";
 
-            if (msgsArr.length === 0) {
+            if (displayMsgs.length === 0) {
               const emptyMsg = document.createElement("div");
               emptyMsg.className = "sub-line";
               emptyMsg.textContent = "Belum ada percakapan tersimpan di grup ini.";
               logScroll.appendChild(emptyMsg);
             } else {
-              msgsArr.forEach((m) => {
+              displayMsgs.forEach((m) => {
                 if (!m || !m.txt) return;
                 const item = document.createElement("div");
                 item.className = "chat-msg-item";
@@ -1963,13 +2145,30 @@
                 const admMark = isMsgAdmin ? " [Admin]" : "";
                 const tsSec = m.ts ? Math.floor(Number(m.ts) / 1000) : 0;
                 const tsStr = tsSec > 0 ? (" • " + formatDateTimeShort(tsSec)) : "";
-                metaEl.textContent = senderName + admMark + tsStr;
+                const fullTextStr = String(m.txt);
+                const lenStr = fullTextStr.length > 500 ? (" • " + fullTextStr.length.toLocaleString("id-ID") + " kar") : "";
+                metaEl.textContent = senderName + admMark + tsStr + lenStr;
 
                 const txtEl = document.createElement("div");
-                txtEl.className = "chat-msg-text";
-                txtEl.textContent = String(m.txt);
+                txtEl.className = "chat-msg-text" + (fullTextStr.length > 1400 ? " is-long" : "");
+                txtEl.textContent = fullTextStr;
 
                 textCol.append(metaEl, txtEl);
+
+                const msgActs = document.createElement("div");
+                msgActs.className = "act-group";
+
+                if (fullTextStr.length > 500) {
+                  const btnCopyMsg = document.createElement("button");
+                  btnCopyMsg.type = "button";
+                  btnCopyMsg.className = "btn btn-gray btn-xs";
+                  btnCopyMsg.textContent = "Salin";
+                  btnCopyMsg.onclick = () => {
+                    navigator.clipboard.writeText(fullTextStr);
+                    setBadge("✓ Teks disalin", "ok", 1600);
+                  };
+                  msgActs.appendChild(btnCopyMsg);
+                }
 
                 const btnDelMsg = document.createElement("button");
                 btnDelMsg.type = "button";
@@ -1981,12 +2180,18 @@
                   mutateChatServer("Menghapus pesan...", "✓ Pesan dihapus", (nextChat) => {
                     const g = nextChat.groups[gid];
                     if (!g || !Array.isArray(g.msgs)) return false;
-                    g.msgs = g.msgs.filter((x) => x && x.id !== m.id);
+                    const idSet = new Set(Array.isArray(m.memberIds) ? m.memberIds : [m.id]);
+                    g.msgs = g.msgs.filter((x) => {
+                      if (!x) return false;
+                      if (m.b && x.b === m.b) return false;
+                      return !idSet.has(x.id);
+                    });
                     return true;
                   });
                 };
+                msgActs.appendChild(btnDelMsg);
 
-                item.append(textCol, btnDelMsg);
+                item.append(textCol, msgActs);
                 logScroll.appendChild(item);
               });
               setTimeout(() => {
@@ -2004,7 +2209,6 @@
             const inpPanelName = document.createElement("input");
             inpPanelName.type = "text";
             inpPanelName.className = "admin-name-input";
-            inpPanelName.maxLength = MAX_ADMIN_NAME_CHARS;
             inpPanelName.value = activePanelAlias;
             inpPanelName.placeholder = "Default: Panel Admin (bebas ubah nama tampilan Panel)...";
             const btnSavePanelName = document.createElement("button");
@@ -2058,16 +2262,23 @@
             }
             logPanel.appendChild(panelAliasRow);
 
-            // Send Message from Panel into Group
+            // Send Message from Panel into Group (Unlimited Text Length)
             const panelSendRow = document.createElement("div");
             panelSendRow.className = "row-chat-panel-send";
-            const inpPanelMsg = document.createElement("input");
-            inpPanelMsg.type = "text";
-            inpPanelMsg.maxLength = MAX_CHAT_MSG_CHARS;
-            inpPanelMsg.placeholder = "Kirim pesan teks dari Panel ke " + (grp.name || "grup") + " sebagai '" + (activePanelAlias || "Panel Admin") + "'...";
+            const inpPanelMsg = document.createElement("textarea");
+            inpPanelMsg.className = "inp-panel-msg";
+            inpPanelMsg.rows = 2;
+            inpPanelMsg.placeholder = "Kirim teks bebas tanpa batas karakter dari Panel ke " + (grp.name || "grup") + " sebagai '" + (activePanelAlias || "Panel Admin") + "' (Shift+Enter = baris baru)...";
+            const syncPanelTextareaHeight = () => {
+              inpPanelMsg.style.height = "auto";
+              inpPanelMsg.style.height = Math.min(220, Math.max(42, inpPanelMsg.scrollHeight)) + "px";
+            };
+            inpPanelMsg.addEventListener("input", syncPanelTextareaHeight);
             const btnPanelSend = document.createElement("button");
             btnPanelSend.type = "button";
             btnPanelSend.className = "btn btn-blue";
+            btnPanelSend.style.height = "100%";
+            btnPanelSend.style.minHeight = "42px";
             btnPanelSend.textContent = "Kirim Panel";
             const doPanelSend = () => {
               let txt = "";
@@ -2091,18 +2302,12 @@
                 }
                 if (!Array.isArray(g.msgs)) g.msgs = [];
                 const nowMs = Date.now();
-                g.msgs.push({
-                  id: "m_" + nowMs + "_panel",
-                  d: "panel_admin",
-                  u: effectivePanelSender,
-                  adm: 1,
-                  txt: txt,
-                  ts: nowMs
-                });
-                if (g.msgs.length > MAX_CHAT_MSGS_PER_GROUP) {
-                  g.msgs = g.msgs.slice(g.msgs.length - MAX_CHAT_MSGS_PER_GROUP);
+                const entries = buildPanelMessageEntries(txt, effectivePanelSender, nowMs);
+                for (let idx = 0; idx < entries.length; idx++) {
+                  g.msgs.push(entries[idx]);
                 }
                 inpPanelMsg.value = "";
+                inpPanelMsg.style.height = "42px";
                 return true;
               }).finally(() => {
                 btnPanelSend.disabled = false;
@@ -2110,7 +2315,7 @@
             };
             btnPanelSend.onclick = doPanelSend;
             inpPanelMsg.addEventListener("keydown", (ev) => {
-              if (ev.key === "Enter") {
+              if (ev.key === "Enter" && !ev.shiftKey) {
                 ev.preventDefault();
                 doPanelSend();
               }
