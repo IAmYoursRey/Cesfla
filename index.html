@@ -1198,10 +1198,298 @@
         }
       }
 
-      function sanitizePlainTextChatMsg(raw) {
-        const cleaned = String(raw || "")
+      const MATH_SUPER_MAP = {
+        "0": "⁰", "1": "¹", "2": "²", "3": "³", "4": "⁴",
+        "5": "⁵", "6": "⁶", "7": "⁷", "8": "⁸", "9": "⁹",
+        "+": "⁺", "-": "⁻", "−": "⁻", "=": "⁼", "(": "⁽", ")": "⁾",
+        "a": "ᵃ", "b": "ᵇ", "c": "ᶜ", "d": "ᵈ", "e": "ᵉ", "f": "ᶠ",
+        "g": "ᵍ", "h": "ʰ", "i": "ⁱ", "j": "ʲ", "k": "ᵏ", "l": "ˡ",
+        "m": "ᵐ", "n": "ⁿ", "o": "ᵒ", "p": "ᵖ", "r": "ʳ", "s": "ˢ",
+        "t": "ᵗ", "u": "ᵘ", "v": "ᵛ", "w": "ʷ", "x": "ˣ", "y": "ʸ", "z": "ᶻ"
+      };
+
+      const MATH_SUB_MAP = {
+        "0": "₀", "1": "₁", "2": "₂", "3": "₃", "4": "₄",
+        "5": "₅", "6": "₆", "7": "⁷", "8": "⁸", "9": "₉",
+        "+": "₊", "-": "₋", "−": "₋", "=": "₌", "(": "₍", ")": "₎",
+        "a": "ₐ", "e": "ₑ", "h": "ₕ", "i": "ᵢ", "j": "ⱼ", "k": "ₖ",
+        "l": "ₗ", "m": "ₘ", "n": "ₙ", "o": "ₒ", "p": "ₚ", "r": "ᵣ",
+        "s": "ₛ", "t": "ₜ", "u": "ᵤ", "v": "ᵥ", "x": "ₓ"
+      };
+
+      const MATH_BB_MAP = {
+        "R": "ℝ", "Z": "ℤ", "N": "ℕ", "Q": "ℚ", "C": "ℂ", "P": "ℙ", "E": "𝔼", "F": "𝔽"
+      };
+
+      const LATEX_CMD_SYMBOLS = {
+        "alpha": "α", "beta": "β", "gamma": "γ", "delta": "δ", "epsilon": "ϵ", "varepsilon": "ε",
+        "zeta": "ζ", "eta": "η", "theta": "θ", "vartheta": "ϑ", "iota": "ι", "kappa": "κ",
+        "lambda": "λ", "mu": "μ", "nu": "ν", "xi": "ξ", "pi": "π", "varpi": "ϖ",
+        "rho": "ρ", "varrho": "ϱ", "sigma": "σ", "varsigma": "ς", "tau": "τ", "upsilon": "υ",
+        "phi": "ϕ", "varphi": "φ", "chi": "χ", "psi": "ψ", "omega": "ω",
+        "Gamma": "Γ", "Delta": "Δ", "Theta": "Θ", "Lambda": "Λ", "Xi": "Ξ", "Pi": "Π",
+        "Sigma": "Σ", "Upsilon": "Υ", "Phi": "Φ", "Psi": "Ψ", "Omega": "Ω",
+        "times": "×", "cdot": "·", "cdots": "⋯", "ldots": "…", "dots": "…", "div": "÷",
+        "pm": "±", "mp": "∓", "ast": "∗", "star": "⋆", "circ": "∘", "bullet": "∙",
+        "oplus": "⊕", "ominus": "⊖", "otimes": "⊗",
+        "leq": "≤", "le": "≤", "geq": "≥", "ge": "≥", "neq": "≠", "ne": "≠",
+        "approx": "≈", "sim": "∼", "simeq": "≃", "cong": "≅", "equiv": "≡", "propto": "∝",
+        "ll": "≪", "gg": "≫", "infty": "∞", "partial": "∂", "nabla": "∇",
+        "forall": "∀", "exists": "∃", "nexists": "∄", "emptyset": "∅", "varnothing": "∅",
+        "in": "∈", "notin": "∉", "ni": "∋", "subset": "⊂", "supset": "⊃",
+        "subseteq": "⊆", "supseteq": "⊇", "cup": "∪", "cap": "∩", "setminus": "∖",
+        "land": "∧", "lor": "∨", "neg": "¬", "lnot": "¬", "therefore": "∴", "because": "∵",
+        "to": "→", "rightarrow": "→", "leftarrow": "←", "gets": "←", "leftrightarrow": "↔",
+        "longrightarrow": "⟶", "longleftarrow": "⟵", "longleftrightarrow": "⟷",
+        "Rightarrow": "⇒", "implies": "⇒", "Leftarrow": "⇐", "impliedby": "⇐",
+        "Leftrightarrow": "⇔", "iff": "⇔", "Longrightarrow": "⟹", "Longleftarrow": "⟸",
+        "mapsto": "↦", "uparrow": "↑", "downarrow": "↓",
+        "int": "∫", "iint": "∬", "iiint": "∭", "oint": "∮", "sum": "∑", "prod": "∏",
+        "angle": "∠", "measuredangle": "∡", "triangle": "△", "perp": "⊥", "parallel": "∥",
+        "degree": "°", "degrees": "°", "prime": "′", "ell": "ℓ", "hbar": "ℏ",
+        "mid": "∣", "nmid": "∤", "langle": "⟨", "rangle": "⟩",
+        "lfloor": "⌊", "rfloor": "⌋", "lceil": "⌈", "rceil": "⌉",
+        "sin": "sin", "cos": "cos", "tan": "tan", "cot": "cot", "sec": "sec", "csc": "csc",
+        "arcsin": "arcsin", "arccos": "arccos", "arctan": "arctan",
+        "sinh": "sinh", "cosh": "cosh", "tanh": "tanh",
+        "log": "log", "ln": "ln", "exp": "exp", "lim": "lim", "max": "max", "min": "min",
+        "sup": "sup", "inf": "inf", "det": "det", "dim": "dim", "gcd": "gcd", "lcm": "lcm", "mod": "mod"
+      };
+
+      function convertScriptContent(inner, isSuper) {
+        const t = String(inner || "").trim();
+        if (!t) return "";
+        if (isSuper && (t === "°" || t === "\\circ" || t === "∘")) return "°";
+        if (isSuper && (t === "′" || t === "\\prime")) return "′";
+        const map = isSuper ? MATH_SUPER_MAP : MATH_SUB_MAP;
+        let allMapped = true;
+        let out = "";
+        for (let i = 0; i < t.length; i++) {
+          const ch = t[i];
+          if (map[ch]) {
+            out += map[ch];
+          } else if (!isSuper && (ch === "," || ch === " ") && t.length > 1) {
+            out += ch;
+          } else {
+            allMapped = false;
+            break;
+          }
+        }
+        if (allMapped && out.replace(/[, ]/g, "").length > 0) {
+          return out;
+        }
+        const prefix = isSuper ? "^" : "_";
+        return t.length === 1 ? (prefix + t) : (prefix + "(" + t + ")");
+      }
+
+      function isSimpleFracNum(s) {
+        const t = s.trim();
+        return /^[+-−]?[a-zA-Z0-9\u0370-\u03FF⁰-⁹₀-₉°′]+$/.test(t);
+      }
+
+      function isSimpleFracDen(s) {
+        const t = s.trim();
+        return /^(?:\d+|[a-zA-Z\u0370-\u03FF][⁰-⁹₀-₉]*)$/.test(t);
+      }
+
+      function isSimpleRootArg(s) {
+        const t = s.trim();
+        return /^(?:\d+|[a-zA-Z\u0370-\u03FF][⁰-⁹₀-₉]*)$/.test(t);
+      }
+
+      function replaceLatexCommandsInString(input) {
+        return input.replace(/\\([a-zA-Z]+)(?![a-zA-Z])/g, (full, cmd, offset, str) => {
+          if (!Object.prototype.hasOwnProperty.call(LATEX_CMD_SYMBOLS, cmd)) {
+            return full;
+          }
+          const sym = LATEX_CMD_SYMBOLS[cmd];
+          const nextCh = str[offset + full.length] || "";
+          if (/^[a-zA-Z]$/.test(sym[sym.length - 1]) && /^[a-zA-Z0-9]/.test(nextCh)) {
+            return sym + " ";
+          }
+          if (!/^[a-zA-Z]+$/.test(sym) && nextCh === " ") {
+            const afterSpace = str[offset + full.length + 1] || "";
+            if (/^[a-zA-Z0-9\u0370-\u03FF]$/.test(afterSpace) && (cmd === "angle" || cmd === "triangle" || cmd === "partial" || cmd === "nabla")) {
+              return sym;
+            }
+          }
+          return sym;
+        });
+      }
+
+      function formatLatexMathCore(rawExpr) {
+        let s = String(rawExpr || "");
+        if (!s.trim()) return "";
+
+        // 1. Environments: cases, matrices, aligned/array
+        s = s.replace(/\\begin\{cases\}([\s\S]*?)\\end\{cases\}/g, (_, body) => {
+          const rows = body.split(/\\\\/).map((r) => r.replace(/&/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean);
+          return rows.map((r) => "{ " + r).join("\n");
+        });
+
+        s = s.replace(/\\begin\{(p?matrix|bmatrix|Bmatrix|vmatrix|Vmatrix)\}([\s\S]*?)\\end\{\1\}/g, (_, kind, body) => {
+          const openBr = kind === "vmatrix" ? "| " : (kind === "Vmatrix" ? "‖ " : "[ ");
+          const closeBr = kind === "vmatrix" ? " |" : (kind === "Vmatrix" ? " ‖" : " ]");
+          const rows = body.split(/\\\\/).map((r) =>
+            r.split("&").map((c) => c.trim()).join("  ")
+          ).filter((r) => r.trim().length > 0);
+          return openBr + rows.join(" ; ") + closeBr;
+        });
+
+        s = s.replace(/\\begin\{(?:aligned|align\*?|gather\*?|array)\}(?:\{[^{}]*\})?([\s\S]*?)\\end\{(?:aligned|align\*?|gather\*?|array)\}/g, (_, body) => {
+          return body.split(/\\\\/).map((r) => r.replace(/&/g, " ").replace(/\s+/g, " ").trim()).filter(Boolean).join("\n");
+        });
+
+        // 2. Sizing modifiers & escaped braces/bars/spaces
+        s = s.replace(/\\(?:left|right|bigl|bigr|Bigl|Bigr|biggl|biggr|Biggl|Biggr|big|Big|bigg|Bigg)\s*(\.|\\\{|\\\}|\\\|)/g, (_, d) => {
+          if (d === ".") return "";
+          if (d === "\\{") return "{";
+          if (d === "\\}") return "}";
+          if (d === "\\|") return "‖";
+          return d;
+        });
+        s = s.replace(/\\(?:left|right|bigl|bigr|Bigl|Bigr|biggl|biggr|Biggl|Biggr|big|Big|bigg|Bigg)\b\s*/g, "");
+        s = s
+          .replace(/\\!/g, "")
+          .replace(/\\[,;:]/g, " ")
+          .replace(/\\quad\b/g, "  ")
+          .replace(/\\qquad\b/g, "   ")
+          .replace(/\\ /g, " ")
+          .replace(/\\\{/g, "{")
+          .replace(/\\\}/g, "}")
+          .replace(/\\\|/g, "‖")
+          .replace(/\\textdegree\b/g, "°")
+          .replace(/\^\{\s*\\circ\s*\}/g, "°")
+          .replace(/\^\\circ\b/g, "°")
+          .replace(/\^\{\s*\\prime\s*\}/g, "′")
+          .replace(/\^\\prime\b/g, "′");
+
+        s = s.replace(/\\mathbb\{([A-Z])\}/g, (_, ch) => MATH_BB_MAP[ch] || ch);
+
+        // 3. Iterative inner-to-outer brace resolution (handles deeply nested fractions, roots, scripts, text)
+        for (let pass = 0; pass < 8; pass++) {
+          const prev = s;
+
+          s = s.replace(/\\(?:text|textbf|textit|textrm|textup|textsf|texttt|mathrm|mathbf|mathit|mathsf|mathtt|mathcal|mathscr|mathfrak|operatorname\*?|mbox|hbox)\{([^{}]*)\}/g, "$1");
+          s = s.replace(/\\boxed\{([^{}]*)\}/g, "【 $1 】");
+          s = s.replace(/\\(?:x|b)?cancel\{([^{}]*)\}/g, "$1");
+
+          s = s.replace(/\\(?:vec|overrightarrow)\{([^{}]+)\}/g, (_, v) => {
+            const t = replaceLatexCommandsInString(v).trim();
+            return t.length === 1 ? (t + "\u20D7") : ("(" + t + ")\u20D7");
+          });
+          s = s.replace(/\\(?:overline|bar)\{([^{}]+)\}/g, (_, v) => {
+            const t = replaceLatexCommandsInString(v).trim();
+            return [...t].map((ch) => ch + "\u0304").join("");
+          });
+          s = s.replace(/\\(?:hat|widehat)\{([^{}]+)\}/g, (_, v) => {
+            const t = replaceLatexCommandsInString(v).trim();
+            return t.length === 1 ? (t + "\u0302") : ("(" + t + ")\u0302");
+          });
+          s = s.replace(/\\(?:tilde|widetilde)\{([^{}]+)\}/g, (_, v) => {
+            const t = replaceLatexCommandsInString(v).trim();
+            return t.length === 1 ? (t + "\u0303") : ("(" + t + ")\u0303");
+          });
+          s = s.replace(/\\dot\{([^{}]+)\}/g, (_, v) => replaceLatexCommandsInString(v).trim() + "\u0307");
+          s = s.replace(/\\ddot\{([^{}]+)\}/g, (_, v) => replaceLatexCommandsInString(v).trim() + "\u0308");
+
+          s = s.replace(/\\(?:d|t)?binom\{([^{}]+)\}\{([^{}]+)\}/g, (_, n, k) => {
+            return "C(" + replaceLatexCommandsInString(n).trim() + ", " + replaceLatexCommandsInString(k).trim() + ")";
+          });
+
+          s = s.replace(/\^\{([^{}]+)\}/g, (_, exp) => {
+            return convertScriptContent(replaceLatexCommandsInString(exp), true);
+          });
+          s = s.replace(/\_\{([^{}]+)\}/g, (_, sub) => {
+            return convertScriptContent(replaceLatexCommandsInString(sub), false);
+          });
+
+          s = s.replace(/\\sqrt\[([^\[\]]+)\]\{([^{}]+)\}/g, (_, deg, rad) => {
+            const dStr = convertScriptContent(replaceLatexCommandsInString(deg), true);
+            const rStr = replaceLatexCommandsInString(rad).trim();
+            return dStr + "√" + (isSimpleRootArg(rStr) ? rStr : ("(" + rStr + ")"));
+          });
+          s = s.replace(/\\sqrt\{([^{}]+)\}/g, (_, rad) => {
+            const rStr = replaceLatexCommandsInString(rad).trim();
+            return "√" + (isSimpleRootArg(rStr) ? rStr : ("(" + rStr + ")"));
+          });
+
+          s = s.replace(/\\(?:d|t|c)?frac\{([^{}]+)\}\{([^{}]+)\}/g, (_, num, den) => {
+            const nStr = replaceLatexCommandsInString(num).trim();
+            const dStr = replaceLatexCommandsInString(den).trim();
+            const left = isSimpleFracNum(nStr) ? nStr : ("(" + nStr + ")");
+            const right = isSimpleFracDen(dStr) ? dStr : ("(" + dStr + ")");
+            return left + "/" + right;
+          });
+
+          s = replaceLatexCommandsInString(s);
+          if (s === prev) break;
+        }
+
+        // 4. Bare single-token superscripts & subscripts (e.g. x^2, 10^-6, x_1, H_2SO_4, sin^2)
+        s = s.replace(/\^([+-]?\d+|[a-zA-Z])(?![a-zA-Z0-9])/g, (_, tok) => convertScriptContent(tok, true));
+        s = s.replace(/([a-zA-Z0-9)\]])_(\d+)/g, (_, pre, digits) => pre + convertScriptContent(digits, false));
+        s = s.replace(/([a-zA-Z0-9)\]])_([a-ehijklmnoprstuvx])(?![a-zA-Z0-9])/g, (_, pre, ch) => pre + convertScriptContent(ch, false));
+
+        // Unwrap any leftover non-structural single braces around simple tokens e.g. {2x}
+        s = s.replace(/\{([^{}\n]{1,24})\}/g, (full, inner) => {
+          return /^[\s]*[a-zA-Z0-9\u0370-\u03FF⁰-⁹₀-₉±×÷≤≥≠≈→]+\s*$/.test(inner) ? inner.trim() : full;
+        });
+
+        return s.replace(/[ \t]{2,}/g, " ").trim();
+      }
+
+      function formatGeminiMathAndMarkdown(raw) {
+        let s = String(raw || "")
           .replace(/\r\n/g, "\n")
           .replace(/\r/g, "\n")
+          .replace(/[\u200B-\u200D\u2060-\u2064\uFEFF]/g, "");
+
+        // 1. Display math blocks: $$ ... $$ and \[ ... \]
+        s = s.replace(/\$\$([\s\S]+?)\$\$/g, (_, expr) => {
+          const formatted = formatLatexMathCore(expr);
+          return formatted.includes("\n") ? ("\n" + formatted + "\n") : formatted;
+        });
+        s = s.replace(/\\\[([\s\S]+?)\\\]/g, (_, expr) => {
+          const formatted = formatLatexMathCore(expr);
+          return formatted.includes("\n") ? ("\n" + formatted + "\n") : formatted;
+        });
+
+        // 2. Inline math blocks: \( ... \) and safe $ ... $ (ignores currency like "$50 and $100")
+        s = s.replace(/\\\(([\s\S]+?)\\\)/g, (_, expr) => formatLatexMathCore(expr));
+        s = s.replace(/\$([^\$\n]+?)\$/g, (full, inner) => {
+          const trimmed = inner.trim();
+          if (!trimmed) return full;
+          // Skip currency pairs like "$50 to $100" where inner starts with digits + prose words and has no math syntax
+          if (/^\d[\d,.]*\s+[a-zA-Z]{2,}/.test(trimmed) && !/[=+\-*/^_\\<>]/.test(trimmed)) {
+            return full;
+          }
+          return formatLatexMathCore(trimmed);
+        });
+
+        // 3. Resolve any remaining raw LaTeX commands/fractions/scripts pasted outside $...$ delimiters
+        if (/\\[a-zA-Z]{2,}|\^\{|\_\{|\^\d|([a-zA-Z0-9])_\d/.test(s)) {
+          s = s.split("\n").map((line) => {
+            if (/\\[a-zA-Z]{2,}|\^\{|\_\{/.test(line)) {
+              return formatLatexMathCore(line);
+            }
+            return line
+              .replace(/\^([+-]?\d+)(?![a-zA-Z0-9])/g, (_, d) => convertScriptContent(d, true))
+              .replace(/([A-Za-z0-9)\]])_(\d+)/g, (_, pre, d) => pre + convertScriptContent(d, false));
+          }).join("\n");
+        }
+
+        // 4. Clean Gemini Markdown headings & **bold** wrappers without touching math asterisks
+        s = s
+          .replace(/^[ \t]*#{1,6}[ \t]+/gm, "")
+          .replace(/\*\*(?=\S)([^\n*]+?)(?<=\S)\*\*/g, "$1")
+          .replace(/__(?=\S)([^\n_]+?)(?<=\S)__/g, "$1");
+
+        return s;
+      }
+
+      function sanitizePlainTextChatMsg(raw) {
+        const cleaned = formatGeminiMathAndMarkdown(raw)
           .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
           .replace(/\n{3,}/g, "\n\n")
           .replace(PROSE_MEDIA_EXT_RE, "\u2024$1")
@@ -1211,6 +1499,94 @@
           throw new Error("Hanya pesan teks saja (tanpa gambar/media)");
         }
         return cleaned;
+      }
+
+      function isCombiningOrLowSurrogateCode(code) {
+        return (
+          (code >= 0xDC00 && code <= 0xDFFF) ||
+          (code >= 0x0300 && code <= 0x036F) ||
+          (code >= 0x1AB0 && code <= 0x1AFF) ||
+          (code >= 0x20D0 && code <= 0x20FF) ||
+          (code >= 0xFE20 && code <= 0xFE2F)
+        );
+      }
+
+      function adjustSafeUnicodeIndex(str, idx) {
+        let pos = idx;
+        while (pos > 0 && pos < str.length && isCombiningOrLowSurrogateCode(str.charCodeAt(pos))) {
+          pos--;
+        }
+        if (pos > 0 && pos <= str.length) {
+          const prevCode = str.charCodeAt(pos - 1);
+          if (prevCode >= 0xD800 && prevCode <= 0xDBFF && pos < str.length) {
+            const curCode = str.charCodeAt(pos);
+            if (curCode >= 0xDC00 && curCode <= 0xDFFF) {
+              pos--;
+            }
+          }
+        }
+        return pos;
+      }
+
+      const MATH_OP_NEIGHBOR_RE = /[=+\-−×·÷±∓≠≤≥≈≡→←↔⇒⇐⇔∈∉⊂⊆∪∩/^_√∫∬∮∑∏∂∇∠△⊥∥]/;
+
+      function findMathSafeSplitRel(windowSlice, limit) {
+        const minAccept = Math.floor(limit * 0.22);
+
+        // 1. Paragraph break (\n\n)
+        const dblNl = windowSlice.lastIndexOf("\n\n");
+        if (dblNl >= minAccept) {
+          return adjustSafeUnicodeIndex(windowSlice, dblNl);
+        }
+
+        // Track bracket/paren depth across windowSlice
+        const depths = new Int16Array(windowSlice.length);
+        let d = 0;
+        for (let i = 0; i < windowSlice.length; i++) {
+          const ch = windowSlice[i];
+          if (ch === "(" || ch === "[" || ch === "{" || ch === "⟨" || ch === "⌊" || ch === "⌈" || ch === "【") {
+            d++;
+          } else if (ch === ")" || ch === "]" || ch === "}" || ch === "⟩" || ch === "⌋" || ch === "⌉" || ch === "】") {
+            if (d > 0) d--;
+          }
+          depths[i] = d;
+        }
+
+        // 2. Balanced line break (\n outside open brackets/matrices)
+        for (let i = windowSlice.length - 1; i >= minAccept; i--) {
+          if (windowSlice[i] === "\n" && depths[i] === 0) {
+            return adjustSafeUnicodeIndex(windowSlice, i);
+          }
+        }
+        const anyNl = windowSlice.lastIndexOf("\n");
+        if (anyNl >= minAccept) {
+          return adjustSafeUnicodeIndex(windowSlice, anyNl);
+        }
+
+        // 3. Space outside parentheses AND outside mathematical operator expressions
+        for (let i = windowSlice.length - 1; i >= minAccept; i--) {
+          if (windowSlice[i] === " " && depths[i] === 0) {
+            const leftCh = i > 0 ? windowSlice[i - 1] : "";
+            const rightCh = (i + 1 < windowSlice.length) ? windowSlice[i + 1] : "";
+            if (!MATH_OP_NEIGHBOR_RE.test(leftCh) && !MATH_OP_NEIGHBOR_RE.test(rightCh)) {
+              return adjustSafeUnicodeIndex(windowSlice, i);
+            }
+          }
+        }
+
+        // 4. Fallback: top-level space right before '=' / '⇒' / '+' (keeps sub-terms intact)
+        for (let i = windowSlice.length - 1; i >= minAccept; i--) {
+          if (windowSlice[i] === " " && depths[i] === 0) {
+            return adjustSafeUnicodeIndex(windowSlice, i);
+          }
+        }
+
+        // 5. Hard fallback: any space, or safe Unicode codepoint boundary
+        const anySpace = windowSlice.lastIndexOf(" ");
+        if (anySpace >= minAccept) {
+          return adjustSafeUnicodeIndex(windowSlice, anySpace);
+        }
+        return adjustSafeUnicodeIndex(windowSlice, windowSlice.length);
       }
 
       function splitTextIntoApkSafeChunks(cleanText, maxChunkLen) {
@@ -1236,27 +1612,21 @@
           }
 
           const windowSlice = cleanText.slice(cursor, cursor + limit);
-          let splitRel = windowSlice.lastIndexOf("\n");
-          let joinSep = "\n";
+          const splitRel = findMathSafeSplitRel(windowSlice, limit);
 
-          if (splitRel < Math.floor(limit * 0.25)) {
-            const spaceRel = windowSlice.lastIndexOf(" ");
-            if (spaceRel >= Math.floor(limit * 0.25)) {
-              splitRel = spaceRel;
-              joinSep = " ";
-            }
-          }
-
-          if (splitRel <= 0) {
-            const piece = windowSlice.trim();
+          if (splitRel <= 0 || splitRel >= windowSlice.length) {
+            const safeEnd = adjustSafeUnicodeIndex(cleanText, Math.min(total, cursor + limit));
+            const step = Math.max(1, safeEnd - cursor);
+            const piece = cleanText.slice(cursor, cursor + step).trim();
             if (piece) {
               out.push({ txt: piece, joinAfter: "" });
             }
-            cursor += limit;
+            cursor += step;
           } else {
             const piece = cleanText.slice(cursor, cursor + splitRel).trim();
-            const nextChar = cleanText[cursor + splitRel];
-            if (nextChar === "\n") {
+            const splitChar = cleanText[cursor + splitRel];
+            let joinSep = " ";
+            if (splitChar === "\n") {
               let nlCount = 0;
               let p = cursor + splitRel;
               while (p < total && cleanText[p] === "\n") {
@@ -1265,8 +1635,12 @@
               }
               joinSep = nlCount >= 2 ? "\n\n" : "\n";
               cursor = p;
-            } else {
+            } else if (splitChar === " ") {
               cursor = cursor + splitRel + 1;
+              joinSep = " ";
+            } else {
+              cursor = cursor + splitRel;
+              joinSep = "";
             }
             if (piece) {
               out.push({ txt: piece, joinAfter: joinSep });

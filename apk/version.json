@@ -1,8 +1,8 @@
 {
-    "versionCode":  30,
-    "versionName":  "2.6.4",
-    "apkUrl":  "https://iamyoursrey.github.io/Cesfla/apk/Cefla-latest.apk?v=30",
-    "sha256":  "2f43deac1771b6035e1ab5a500b102ab1b59ad57ba3d35567b45de490907e2db",
+    "versionCode":  31,
+    "versionName":  "2.6.5",
+    "apkUrl":  "https://iamyoursrey.github.io/Cesfla/apk/Cefla-latest.apk?v=31",
+    "sha256":  "052d92042005c988f0264e0603cab34977e0e63c185651af40a470f9a4fab4c1",
     "mandatory":  false,
-    "notes":  "v2.6.4: Fitur Chat permanen di urutan paling atas + Pembaca pesan panjang anti-error/anti-lag + Custom nama tampilan Admin."
+    "notes":  "v2.6.5: Konversi otomatis simbol \u0026 rumus Matematika Gemini/LaTeX anti-terpotong + Chat permanen paling atas + Pembaca teks panjang anti-error."
 }
