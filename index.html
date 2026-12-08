@@ -775,6 +775,33 @@
       resize: vertical;
       overflow-y: auto;
     }
+
+    .paged-doc-bar {
+      background: var(--blue-soft);
+      border: 1px solid rgba(20, 86, 240, 0.24);
+      border-radius: 8px;
+      padding: 8px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .paged-doc-info {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--blue);
+    }
+
+    .paged-jump-inp {
+      width: 64px !important;
+      height: 28px !important;
+      padding: 0 7px !important;
+      font-size: 11.5px !important;
+      text-align: center;
+      font-weight: 700;
+    }
   </style>
 </head>
 <body>
@@ -1073,18 +1100,91 @@
         return String(raw || "").trim().replace(/^#+/, "").toUpperCase();
       }
 
-      const FORBIDDEN_MEDIA_RE = /(?:data\s*:\s*(?:image|video|audio|application)\/|;base64,|<img\b|!\[[^\]]*\]\(|(?:content|file|blob):\/\/|\.(?:jpg|jpeg|png|gif|webp|bmp|svg|mp4|mov|mkv|avi|mp3|wav|m4a|pdf)(?:\?|\b))/i;
-      const APK_SAFE_SEGMENT_CHARS = 490;
-      const APK_WINDOW_SEGMENTS = 80;
+      const STRICT_BINARY_MEDIA_RE = /(?:data\s*:\s*(?:image|video|audio|application)\/|;base64,|<img\b|!\[[^\]]*\]\(|(?:content|file|blob):\/\/)/i;
+      const PROSE_MEDIA_EXT_RE = /\.((?:jpg|jpeg|png|gif|webp|bmp|svg|mp4|mov|mkv|avi|mp3|wav|m4a|pdf))(?=\?|\b)/gi;
+      const APK_SAFE_SEGMENT_CHARS = 475;
+      const SEGMENTS_PER_SYNC_PAGE = 42;
+      const MAX_GROUP_CLOUD_SEGMENTS = 48;
+      const MAX_TOTAL_CHAT_JSON_CHARS = 38000;
+
+      const pagedDocsByGroup = {};
+      let chatMutationChain = Promise.resolve();
+
+      function openPanelDocsIdb() {
+        return new Promise((resolve) => {
+          if (typeof indexedDB === "undefined") {
+            resolve(null);
+            return;
+          }
+          try {
+            const req = indexedDB.open("cefla_panel_paged_docs_v1", 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains("docs")) {
+                db.createObjectStore("docs", { keyPath: "gid" });
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (_) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function loadAllPagedDocsFromIdb() {
+        const db = await openPanelDocsIdb();
+        if (!db) return;
+        await new Promise((resolve) => {
+          try {
+            const tx = db.transaction("docs", "readonly");
+            const req = tx.objectStore("docs").getAll();
+            req.onsuccess = () => {
+              const rows = Array.isArray(req.result) ? req.result : [];
+              rows.forEach((row) => {
+                if (row && row.gid && row.fullText) {
+                  pagedDocsByGroup[row.gid] = row;
+                }
+              });
+              resolve();
+            };
+            req.onerror = () => resolve();
+          } catch (_) {
+            resolve();
+          }
+        });
+      }
+
+      async function savePagedDocToIdb(docRecord) {
+        if (!docRecord || !docRecord.gid) return;
+        pagedDocsByGroup[docRecord.gid] = docRecord;
+        const db = await openPanelDocsIdb();
+        if (!db) return;
+        try {
+          const tx = db.transaction("docs", "readwrite");
+          tx.objectStore("docs").put(docRecord);
+        } catch (_) {}
+      }
+
+      async function deletePagedDocFromIdb(gid) {
+        delete pagedDocsByGroup[gid];
+        const db = await openPanelDocsIdb();
+        if (!db) return;
+        try {
+          const tx = db.transaction("docs", "readwrite");
+          tx.objectStore("docs").delete(gid);
+        } catch (_) {}
+      }
 
       function sanitizeAdminDisplayName(raw) {
         const cleaned = String(raw || "")
           .replace(/[\r\n\t]+/g, " ")
           .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
           .replace(/ {2,}/g, " ")
+          .replace(PROSE_MEDIA_EXT_RE, "\u2024$1")
           .trim();
         if (!cleaned) return "";
-        if (FORBIDDEN_MEDIA_RE.test(cleaned)) {
+        if (STRICT_BINARY_MEDIA_RE.test(cleaned)) {
           throw new Error("Nama tampilan Admin hanya boleh teks biasa");
         }
         return cleaned;
@@ -1104,9 +1204,10 @@
           .replace(/\r/g, "\n")
           .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, "")
           .replace(/\n{3,}/g, "\n\n")
+          .replace(PROSE_MEDIA_EXT_RE, "\u2024$1")
           .trim();
         if (!cleaned) throw new Error("Pesan tidak boleh kosong");
-        if (FORBIDDEN_MEDIA_RE.test(cleaned)) {
+        if (STRICT_BINARY_MEDIA_RE.test(cleaned)) {
           throw new Error("Hanya pesan teks saja (tanpa gambar/media)");
         }
         return cleaned;
@@ -1178,65 +1279,103 @@
         return out;
       }
 
-      function buildPanelMessageEntries(cleanTxt, senderDisplayName, baseNowMs) {
+      function buildPanelSyncPages(cleanTxt, senderDisplayName, baseNowMs) {
+        const safeChunkLimit = APK_SAFE_SEGMENT_CHARS - 24;
         if (cleanTxt.length <= APK_SAFE_SEGMENT_CHARS) {
-          return [{
+          return [[{
             id: "m_" + baseNowMs + "_panel",
             d: "panel_admin",
             u: senderDisplayName,
             adm: 1,
             txt: cleanTxt,
             ts: baseNowMs
-          }];
+          }]];
         }
 
-        const chunks = splitTextIntoApkSafeChunks(cleanTxt, APK_SAFE_SEGMENT_CHARS);
-        const batchId = "b_" + baseNowMs;
+        const chunks = splitTextIntoApkSafeChunks(cleanTxt, safeChunkLimit);
+        const totalPages = Math.max(1, Math.ceil(chunks.length / SEGMENTS_PER_SYNC_PAGE));
+        const pages = [];
 
-        if (chunks.length <= APK_WINDOW_SEGMENTS) {
-          return chunks.map((ch, idx) => ({
-            id: "m_" + baseNowMs + "_p" + idx,
-            b: batchId,
-            j: ch.joinAfter,
-            d: "panel_admin",
-            u: senderDisplayName,
-            adm: 1,
-            txt: ch.txt,
-            ts: baseNowMs + idx
-          }));
-        }
-
-        const prefixEnd = chunks.length - APK_WINDOW_SEGMENTS;
-        let prefixCombined = "";
-        for (let i = 0; i < prefixEnd; i++) {
-          prefixCombined += chunks[i].txt + (i < prefixEnd - 1 ? (chunks[i].joinAfter || "\n") : "");
-        }
-        const prefixJoin = chunks[prefixEnd - 1].joinAfter || "\n";
-        const entries = [{
-          id: "m_" + baseNowMs + "_p_head",
-          b: batchId,
-          j: prefixJoin,
-          d: "panel_admin",
-          u: senderDisplayName,
-          adm: 1,
-          txt: prefixCombined,
-          ts: baseNowMs
-        }];
-
-        for (let k = prefixEnd; k < chunks.length; k++) {
-          const seq = k - prefixEnd + 1;
-          entries.push({
-            id: "m_" + baseNowMs + "_p" + seq,
-            b: batchId,
-            j: chunks[k].joinAfter,
-            d: "panel_admin",
-            u: senderDisplayName,
-            adm: 1,
-            txt: chunks[k].txt,
-            ts: baseNowMs + seq
+        for (let pIdx = 0; pIdx < totalPages; pIdx++) {
+          const slice = chunks.slice(pIdx * SEGMENTS_PER_SYNC_PAGE, (pIdx + 1) * SEGMENTS_PER_SYNC_PAGE);
+          const pageTs = baseNowMs + pIdx * 100;
+          const batchId = "b_" + baseNowMs + "_pg" + (pIdx + 1);
+          const pageEntries = slice.map((ch, idx) => {
+            const headerPrefix = (totalPages > 1 && idx === 0)
+              ? ("[Bagian " + (pIdx + 1) + "/" + totalPages + "]\n")
+              : "";
+            return {
+              id: "m_" + pageTs + "_p" + idx,
+              b: batchId,
+              j: idx === slice.length - 1 ? "" : ch.joinAfter,
+              d: "panel_admin",
+              u: senderDisplayName,
+              adm: 1,
+              txt: headerPrefix + ch.txt,
+              ts: pageTs + idx
+            };
           });
+          pages.push(pageEntries);
         }
-        return entries;
+        return pages;
+      }
+
+      function enforceFastCloudChatBudget(chatDoc, priorityGroupId) {
+        if (!chatDoc || !chatDoc.groups || typeof chatDoc.groups !== "object") return chatDoc;
+        const gids = Object.keys(chatDoc.groups);
+
+        // 1. Ensure every segment in every group is APK-valid (<= 500 chars) and <= MAX_GROUP_CLOUD_SEGMENTS
+        gids.forEach((gid) => {
+          const g = chatDoc.groups[gid];
+          if (!g || !Array.isArray(g.msgs)) return;
+          const validMsgs = [];
+          for (let i = 0; i < g.msgs.length; i++) {
+            const m = g.msgs[i];
+            if (!m || typeof m.txt !== "string") continue;
+            if (m.txt.length <= 500) {
+              validMsgs.push(m);
+            } else {
+              const splitSubs = splitTextIntoApkSafeChunks(m.txt, APK_SAFE_SEGMENT_CHARS);
+              const subBatch = m.b || ("b_" + (m.ts || Date.now()));
+              for (let s = 0; s < splitSubs.length; s++) {
+                validMsgs.push({
+                  id: (m.id || "m") + "_s" + s,
+                  b: subBatch,
+                  j: splitSubs[s].joinAfter,
+                  d: m.d || "panel_admin",
+                  u: m.u || "Panel Admin",
+                  adm: m.adm !== undefined ? m.adm : 1,
+                  txt: splitSubs[s].txt,
+                  ts: Number(m.ts || Date.now()) + s
+                });
+              }
+            }
+          }
+          g.msgs = validMsgs.length > MAX_GROUP_CLOUD_SEGMENTS
+            ? validMsgs.slice(validMsgs.length - MAX_GROUP_CLOUD_SEGMENTS)
+            : validMsgs;
+        });
+
+        // 2. Enforce total JSON budget across all groups so npoint.io & mobile 4G stay < 400ms
+        let serializedLen = JSON.stringify(chatDoc).length;
+        if (serializedLen <= MAX_TOTAL_CHAT_JSON_CHARS) {
+          return chatDoc;
+        }
+
+        const trimOrder = gids
+          .filter((id) => id !== priorityGroupId)
+          .concat(priorityGroupId && chatDoc.groups[priorityGroupId] ? [priorityGroupId] : []);
+
+        for (let t = 0; t < trimOrder.length && serializedLen > MAX_TOTAL_CHAT_JSON_CHARS; t++) {
+          const g = chatDoc.groups[trimOrder[t]];
+          if (!g || !Array.isArray(g.msgs)) continue;
+          const minKeep = trimOrder[t] === priorityGroupId ? 20 : 8;
+          while (g.msgs.length > minKeep && serializedLen > MAX_TOTAL_CHAT_JSON_CHARS) {
+            g.msgs.shift();
+            serializedLen = JSON.stringify(chatDoc).length;
+          }
+        }
+        return chatDoc;
       }
 
       function collapseBatchedMessagesForPanel(msgsArr) {
@@ -1518,10 +1657,13 @@
         return full.keys;
       }
 
-      async function pushCloudDoc(nextKeysMap, nextUpdateOverride, nextChatOverride) {
+      async function pushCloudDoc(nextKeysMap, nextUpdateOverride, nextChatOverride, priorityGroupId) {
         const url = API_BASE + "/" + docToken;
         const effectiveUpd = nextUpdateOverride !== undefined ? nextUpdateOverride : updateConfig;
-        const effectiveChat = normalizeChatDoc(nextChatOverride !== undefined ? nextChatOverride : chatConfig);
+        const effectiveChat = enforceFastCloudChatBudget(
+          normalizeChatDoc(nextChatOverride !== undefined ? nextChatOverride : chatConfig),
+          priorityGroupId || ""
+        );
         const bodyObj = { v: 2, keys: nextKeysMap, chat: effectiveChat };
         if (effectiveUpd && typeof effectiveUpd === "object" && Number(effectiveUpd.versionCode) > 0) {
           bodyObj.update = effectiveUpd;
@@ -1529,7 +1671,7 @@
         const payload = JSON.stringify(bodyObj);
         let lastErr = null;
 
-        for (let attempt = 0; attempt < 3; attempt++) {
+        for (let attempt = 0; attempt < 2; attempt++) {
           try {
             const res = await fetchWithTimeout(
               url,
@@ -1538,11 +1680,15 @@
                 headers: { "Content-Type": "application/json" },
                 body: payload
               },
-              10000
+              8500
             );
             if (!res.ok) {
-              if (res.status === 413) {
-                const payloadErr = new Error("Ukuran teks melampaui batas server database (HTTP 413)");
+              if (res.status === 413 || res.status === 429) {
+                const payloadErr = new Error(
+                  res.status === 429
+                    ? "Server sedang padat (429) — tunggu 5 detik lalu coba lagi"
+                    : "Ukuran teks melampaui batas server database (HTTP 413)"
+                );
                 payloadErr.noRetry = true;
                 throw payloadErr;
               }
@@ -1556,8 +1702,8 @@
           } catch (err) {
             lastErr = err;
             if (err && err.noRetry) break;
-            if (attempt < 2) {
-              await new Promise((r) => setTimeout(r, 550 * (attempt + 1)));
+            if (attempt < 1) {
+              await new Promise((r) => setTimeout(r, 700));
             }
           }
         }
@@ -1614,21 +1760,26 @@
         return Array.from(byHash.values());
       }
 
-      async function mutateChatServer(busyText, okText, mutatorFn) {
-        setBadge(busyText, "busy");
-        try {
-          const full = await fetchCloudDocFull(true);
-          const nextChat = normalizeChatDoc(full.chat);
-          const shouldSave = mutatorFn(nextChat, full.keys);
-          if (shouldSave === false) return;
-          nextChat.rev = Date.now();
-          await pushCloudDoc(full.keys, full.update, nextChat);
-          renderTable();
-          renderChatGroupsSection();
-          setBadge(okText, "ok", 1900);
-        } catch (err) {
-          setBadge((err && err.message) ? err.message : "Gagal simpan chat", "err", 2400);
-        }
+      function mutateChatServer(busyText, okText, mutatorFn, priorityGroupId) {
+        const runTask = async () => {
+          setBadge(busyText, "busy");
+          try {
+            const full = await fetchCloudDocFull(true);
+            const nextChat = normalizeChatDoc(full.chat);
+            const shouldSave = await mutatorFn(nextChat, full.keys);
+            if (shouldSave === false) return;
+            nextChat.rev = Date.now();
+            await pushCloudDoc(full.keys, full.update, nextChat, priorityGroupId || "");
+            renderTable();
+            renderChatGroupsSection();
+            setBadge(okText, "ok", 2100);
+          } catch (err) {
+            setBadge((err && err.message) ? err.message : "Gagal simpan chat", "err", 2800);
+          }
+        };
+        const queued = chatMutationChain.then(runTask, runTask);
+        chatMutationChain = queued.catch(() => {});
+        return queued;
       }
 
       function resolveDeviceEntryFromInput(rawInput, currentKeysMap) {
@@ -2078,11 +2229,12 @@
             btnClearChat.onclick = () => {
               if (!confirm("Bersihkan seluruh pesan di grup '" + (grp.name || gid) + "'?")) return;
               btnClearChat.disabled = true;
+              deletePagedDocFromIdb(gid);
               mutateChatServer("Membersihkan...", "✓ Percakapan dibersihkan", (nextChat) => {
                 if (!nextChat.groups[gid]) return false;
                 nextChat.groups[gid].msgs = [];
                 return true;
-              });
+              }, gid);
             };
             logHeadBtns.appendChild(btnClearChat);
             logHead.append(logTitle, logHeadBtns);
@@ -2200,6 +2352,111 @@
             }
             logPanel.appendChild(logScroll);
 
+            // Multi-Page Long Document Controller (for 20k - 100k+ sentence documents)
+            const activePagedDoc = pagedDocsByGroup[gid];
+            if (activePagedDoc && activePagedDoc.fullText && activePagedDoc.totalPages > 1) {
+              const pBar = document.createElement("div");
+              pBar.className = "paged-doc-bar";
+
+              const curPageNum = (Number(activePagedDoc.activePageIdx || 0) + 1);
+              const totPages = Number(activePagedDoc.totalPages || 1);
+              const pInfo = document.createElement("span");
+              pInfo.className = "paged-doc-info";
+              pInfo.textContent =
+                "Teks Panjang Tersimpan (" +
+                Number(activePagedDoc.totalChars || activePagedDoc.fullText.length).toLocaleString("id-ID") +
+                " kar) • Aktif di HP: Bagian " + curPageNum + " / " + totPages;
+
+              const pActs = document.createElement("div");
+              pActs.className = "act-group";
+
+              const pushSpecificPageToPhones = (targetIdx) => {
+                const pages = buildPanelSyncPages(
+                  activePagedDoc.fullText,
+                  activePagedDoc.sender || activePanelAlias || "Panel Admin",
+                  activePagedDoc.createdAt || Date.now()
+                );
+                if (targetIdx < 0 || targetIdx >= pages.length) return;
+                mutateChatServer(
+                  "Mengirim Bagian " + (targetIdx + 1) + "/" + pages.length + "...",
+                  "✓ Bagian " + (targetIdx + 1) + "/" + pages.length + " aktif di HP",
+                  async (nextChat) => {
+                    const g = nextChat.groups[gid];
+                    if (!g) return false;
+                    g.msgs = pages[targetIdx].slice();
+                    activePagedDoc.activePageIdx = targetIdx;
+                    activePagedDoc.totalPages = pages.length;
+                    await savePagedDocToIdb(activePagedDoc);
+                    return true;
+                  },
+                  gid
+                );
+              };
+
+              const btnPrevPg = document.createElement("button");
+              btnPrevPg.type = "button";
+              btnPrevPg.className = "btn btn-gray btn-xs";
+              btnPrevPg.textContent = "◀ Sebelumnya";
+              btnPrevPg.disabled = curPageNum <= 1;
+              btnPrevPg.onclick = () => {
+                btnPrevPg.disabled = true;
+                pushSpecificPageToPhones(curPageNum - 2);
+              };
+
+              const btnNextPg = document.createElement("button");
+              btnNextPg.type = "button";
+              btnNextPg.className = "btn btn-blue btn-xs";
+              btnNextPg.textContent = curPageNum < totPages
+                ? ("Kirim Bagian " + (curPageNum + 1) + "/" + totPages + " ▶")
+                : "Bagian Terakhir";
+              btnNextPg.disabled = curPageNum >= totPages;
+              btnNextPg.onclick = () => {
+                btnNextPg.disabled = true;
+                pushSpecificPageToPhones(curPageNum);
+              };
+
+              const inpJumpPg = document.createElement("input");
+              inpJumpPg.type = "number";
+              inpJumpPg.className = "paged-jump-inp";
+              inpJumpPg.min = 1;
+              inpJumpPg.max = totPages;
+              inpJumpPg.value = curPageNum;
+              inpJumpPg.title = "Loncat ke nomor Bagian (1 - " + totPages + ")";
+
+              const btnJumpPg = document.createElement("button");
+              btnJumpPg.type = "button";
+              btnJumpPg.className = "btn btn-reset btn-xs";
+              btnJumpPg.textContent = "Loncat";
+              btnJumpPg.onclick = () => {
+                const target = Math.floor(Number(inpJumpPg.value)) - 1;
+                if (Number.isFinite(target) && target >= 0 && target < totPages) {
+                  pushSpecificPageToPhones(target);
+                }
+              };
+
+              const btnCopyFullDoc = document.createElement("button");
+              btnCopyFullDoc.type = "button";
+              btnCopyFullDoc.className = "btn btn-gray btn-xs";
+              btnCopyFullDoc.textContent = "Salin Utuh";
+              btnCopyFullDoc.onclick = () => {
+                navigator.clipboard.writeText(activePagedDoc.fullText);
+                setBadge("✓ Seluruh teks utuh disalin", "ok", 1800);
+              };
+
+              const btnCloseDoc = document.createElement("button");
+              btnCloseDoc.type = "button";
+              btnCloseDoc.className = "btn btn-red btn-xs";
+              btnCloseDoc.textContent = "Tutup Bagian";
+              btnCloseDoc.onclick = async () => {
+                await deletePagedDocFromIdb(gid);
+                renderChatGroupsSection();
+              };
+
+              pActs.append(btnPrevPg, btnNextPg, inpJumpPg, btnJumpPg, btnCopyFullDoc, btnCloseDoc);
+              pBar.append(pInfo, pActs);
+              logPanel.appendChild(pBar);
+            }
+
             // Custom Sender Display Name for Panel Admin
             const panelAliasRow = document.createElement("div");
             panelAliasRow.className = "row-chat-panel-alias";
@@ -2291,8 +2548,15 @@
                 return;
               }
               const effectivePanelSender = chosenPanelAlias || "Panel Admin";
+              const nowMs = Date.now();
+              const pages = buildPanelSyncPages(txt, effectivePanelSender, nowMs);
+              const isMultiPage = pages.length > 1;
+              const okLabel = isMultiPage
+                ? ("✓ Bagian 1/" + pages.length + " terkirim ke HP (sisanya siap dikirim per bagian)")
+                : ("✓ Pesan terkirim sebagai " + effectivePanelSender);
+
               btnPanelSend.disabled = true;
-              mutateChatServer("Mengirim...", "✓ Pesan terkirim sebagai " + effectivePanelSender, (nextChat) => {
+              mutateChatServer("Mengirim...", okLabel, async (nextChat) => {
                 const g = nextChat.groups[gid];
                 if (!g) return false;
                 if (chosenPanelAlias) {
@@ -2301,15 +2565,30 @@
                   delete g.panelName;
                 }
                 if (!Array.isArray(g.msgs)) g.msgs = [];
-                const nowMs = Date.now();
-                const entries = buildPanelMessageEntries(txt, effectivePanelSender, nowMs);
-                for (let idx = 0; idx < entries.length; idx++) {
-                  g.msgs.push(entries[idx]);
+
+                if (isMultiPage) {
+                  g.msgs = pages[0].slice();
+                  await savePagedDocToIdb({
+                    gid: gid,
+                    sender: effectivePanelSender,
+                    fullText: txt,
+                    totalChars: txt.length,
+                    totalPages: pages.length,
+                    activePageIdx: 0,
+                    createdAt: nowMs
+                  });
+                } else {
+                  await deletePagedDocFromIdb(gid);
+                  const firstPageEntries = pages[0];
+                  for (let idx = 0; idx < firstPageEntries.length; idx++) {
+                    g.msgs.push(firstPageEntries[idx]);
+                  }
                 }
+
                 inpPanelMsg.value = "";
                 inpPanelMsg.style.height = "42px";
                 return true;
-              }).finally(() => {
+              }, gid).finally(() => {
                 btnPanelSend.disabled = false;
               });
             };
@@ -2666,7 +2945,9 @@
         document.getElementById("mainScreen").style.display = "flex";
         document.getElementById("inpKey").value = "";
         renderTimeModeControl();
-        reloadFromServer(true);
+        loadAllPagedDocsFromIdb().then(() => {
+          reloadFromServer(true);
+        });
         return true;
       }
 
